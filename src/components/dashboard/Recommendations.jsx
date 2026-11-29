@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { SEVERITIES } from '../../data/curriculum';
 import { formatDate } from '../../hooks/dashboardHooks';
 import { GapTypeChip, SeverityChip } from './DashWidgets';
-import { ArrowIcon, BookIcon, BulbIcon, ChatIcon, CheckIcon, LinkIcon, PencilIcon, PlayIcon, QuizIcon, SparkleIcon } from './DashIcons';
+import { ArrowIcon, BookIcon, BulbIcon, ChatIcon, CheckIcon, DocIcon, LinkIcon, PencilIcon, PlayIcon, QuizIcon, SparkleIcon } from './DashIcons';
 
 const KINDS = {
+  notes: { label: 'Study notes', icon: DocIcon, cta: 'Read notes' },
   lesson: { label: 'Short lesson', icon: BookIcon, cta: 'Read it' },
   practice: { label: 'Adaptive practice', icon: PencilIcon, cta: 'Practise' },
   check: { label: 'Mastery check', icon: CheckIcon, cta: 'Take the check' },
@@ -36,7 +37,12 @@ export function RecCard({ rec, rank, onDone, compact = false }) {
     );
   } else {
     action = (
-      <Link to={rec.to} state={rec.state} className="kd-btn kd-btn-dark kd-btn-sm">
+      <Link
+        to={rec.to}
+        state={rec.state}
+        className="kd-btn kd-btn-dark kd-btn-sm"
+        onClick={rec.kind === 'notes' ? () => onDone?.(rec.key) : undefined}
+      >
         {kind.cta} <ArrowIcon size={15} />
       </Link>
     );

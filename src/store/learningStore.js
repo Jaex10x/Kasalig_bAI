@@ -194,7 +194,10 @@ function useSession() {
 
 /* --- Student --------------------------------------------------------------- */
 
-const STUDENT_DEFAULT = { attempts: [], practice: {}, practiceTotal: 0, activity: [], lang: 'en', recDone: {}, seenChangesOf: null };
+const STUDENT_DEFAULT = { attempts: [], practice: {}, practiceTotal: 0, activity: [], lang: 'en', recDone: {}, seenChangesOf: null, aiInsights: {} };
+
+/** How many AI gap explanations to keep (newest first); older results fall back to the rule text. */
+const AI_INSIGHTS_KEPT = 20;
 
 /** The part of the student document that is saved as "state" (attempts are saved one by one). */
 const stateOf = (doc) => {
@@ -236,6 +239,15 @@ export function useStudentData() {
         }),
       // The latest result whose "what changed" notice the student has seen.
       markChangesSeen: (attemptId) => edit((d) => ({ ...d, seenChangesOf: attemptId })),
+      // Kasalig AI's explanation of one result's gaps, saved so it is only asked for once.
+      saveAiInsight: (cacheKey, insight) =>
+        edit((d) => {
+          const kept = Object.entries(d.aiInsights ?? {})
+            .filter(([k]) => k !== cacheKey)
+            .sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0))
+            .slice(0, AI_INSIGHTS_KEPT - 1);
+          return { ...d, aiInsights: Object.fromEntries([[cacheKey, insight], ...kept]) };
+        }),
       markLessonRead: (topicId, gapKey) =>
         edit((d) => ({
           ...d,

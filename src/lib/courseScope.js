@@ -5,6 +5,26 @@
  * teacher's reports show only the results of the classes in question.
  * ------------------------------------------------------------------------- */
 
+import { subjectForCourseCode, topicsOf } from '../data/curriculum';
+
+/**
+ * The student's enrolled courses, each with its syllabus topics in order (start to end).
+ * Two sections of the same subject share one entry; a course without built-in content has
+ * no topics yet. [{ course, subject | null, topics: [topic] }]
+ */
+export function courseTopicGroups(myCourses = []) {
+  const seen = new Set();
+  const out = [];
+  myCourses.forEach((course) => {
+    const subject = subjectForCourseCode(course.subjectCode);
+    const key = subject?.id ?? `course-${course.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ course, subject, topics: subject ? topicsOf(subject.id) : [] });
+  });
+  return out;
+}
+
 /**
  * Whether an attempt belongs to one of these classes.
  *  courseIds:   Set of course ids (the student's, or one teacher's)

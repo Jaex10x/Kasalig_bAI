@@ -42,6 +42,7 @@ export default function MyCourses() {
   const [courseErrors, setCourseErrors] = useState({});
   const [courseServerError, setCourseServerError] = useState('');
   const [savingCourse, setSavingCourse] = useState(false);
+  const [requests, setRequests] = useState([]); // students waiting for approval, in all my courses
 
   const fetchCourses = useCallback(
     () =>
@@ -56,9 +57,25 @@ export default function MyCourses() {
     [api]
   );
 
+  const fetchRequests = useCallback(
+    () =>
+      api
+        .requests()
+        .then((list) => setRequests(Array.isArray(list) ? list : []))
+        .catch(() => setRequests([])),
+    [api]
+  );
+
   useEffect(() => {
-    if (!isPreview) fetchCourses();
-  }, [fetchCourses, isPreview]);
+    if (isPreview) return;
+    fetchCourses();
+    fetchRequests();
+  }, [fetchCourses, fetchRequests, isPreview]);
+
+  const pendingIn = (courseId) => requests.filter((r) => r.courseId === courseId);
+  /** A request was approved or declined (or had already gone): drop it from the list. */
+  const requestHandled = (courseId, studentId) =>
+    setRequests((list) => list.filter((r) => !(r.courseId === courseId && r.studentId === studentId)));
 
   const retry = () => {
     setLoadError('');
@@ -149,10 +166,16 @@ export default function MyCourses() {
           <p className="kd-eyebrow">Teaching</p>
           <h1>Courses you teach</h1>
           <p>
-            The subjects you teach, from the {CURRICULUM.code} curriculum, and the students enrolled in each. Students join
-            themselves when a class is open for self-enrollment, or you add them here. They appear on your class dashboard,
-            roster and reports.
+            The subjects you teach, from the {CURRICULUM.code} curriculum, and the students enrolled in each. Students ask to
+            join a class that is open to requests and you approve them, or you add them here yourself. Enrolled students appear
+            on your class dashboard, roster and reports.
           </p>
+          {requests.length > 0 && (
+            <p className="kd-enroll-msg is-ok" role="status">
+              ⏳ {requests.length} student{requests.length === 1 ? ' is' : 's are'} waiting for your approval. Look for the
+              orange badges on your courses.
+            </p>
+          )}
         </div>
       </header>
 
@@ -179,7 +202,12 @@ export default function MyCourses() {
                   <li key={c.id}>
                     <button type="button" className="kd-course-pick" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id)}>
                       <span>
-                        <strong>{c.subjectCode ?? c.title}</strong>
+                        <strong>
+                          {c.subjectCode ?? c.title}
+                          {pendingIn(c.id).length > 0 && (
+                            <span className="kd-request-badge">{pendingIn(c.id).length} waiting</span>
+                          )}
+                        </strong>
                         <small>{c.subjectCode ? c.title : ''}</small>
                         <small>{[c.section, termLabel(c.yearLevel, c.semester)].filter(Boolean).join(' · ') || 'No section'}</small>
                       </span>
@@ -241,7 +269,7 @@ export default function MyCourses() {
                   onChange={(e) => setCourseForm({ ...courseForm, selfEnroll: e.target.checked })}
                 />
                 <span aria-hidden="true" />
-                Students can enroll themselves
+                Students can ask to join (you approve each request)
               </label>
               {courseServerError && <p className="kd-field-error" role="alert">{courseServerError}</p>}
               <div className="kd-row-actions">
@@ -280,6 +308,8 @@ export default function MyCourses() {
               }}
               onDelete={() => deleteCourse(selected)}
               onEnrollmentChange={(delta) => changedEnrollment(selected.id, delta)}
+              requests={pendingIn(selected.id)}
+              onRequestHandled={(studentId) => requestHandled(selected.id, studentId)}
             />
           )}
         </div>
@@ -289,7 +319,9 @@ export default function MyCourses() {
 }
 
 /** One course: its enrolled students, and adding an existing or new student. */
-function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange }) {
+function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange, requests, onRequestHandled }) {
+  const [answering, setAnswering] = useState(null); // studentId being approved or declined
+  const [requestError, setRequestError] = useState('');
   const [students, setStudents] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [mode, setMode] = useState('existing'); // 'existing' | 'new'
@@ -365,6 +397,39 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange }) {
     }
   };
 
+  const approve = async (r) => {
+    setAnswering(r.studentId);
+    setRequestError('');
+    setNotice(null);
+    try {
+      const student = await api.approveRequest(course.id, r.studentId);
+      added(student);
+      onRequestHandled(r.studentId);
+      setNotice({ text: `${student.fullName} is now enrolled in ${courseName(course)}.` });
+    } catch (err) {
+      // 404: the student cancelled meanwhile. Either way the request is no longer waiting.
+      if (err?.status === 404) onRequestHandled(r.studentId);
+      setRequestError(err.message);
+    } finally {
+      setAnswering(null);
+    }
+  };
+
+  const decline = async (r) => {
+    if (!window.confirm(`Decline ${r.fullName}'s request to join ${courseName(course)}? They can ask again later.`)) return;
+    setAnswering(r.studentId);
+    setRequestError('');
+    try {
+      await api.declineRequest(course.id, r.studentId);
+      onRequestHandled(r.studentId);
+    } catch (err) {
+      if (err?.status === 404) onRequestHandled(r.studentId);
+      setRequestError(err.message);
+    } finally {
+      setAnswering(null);
+    }
+  };
+
   const unenroll = async (s) => {
     if (!window.confirm(`Remove ${s.fullName} from ${courseName(course)}? Their account and results stay.`)) return;
     try {
@@ -395,6 +460,43 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange }) {
 
   return (
     <>
+      {(requests.length > 0 || requestError) && (
+        <article className="kd-card">
+          <header className="kd-card-head">
+            <div>
+              <h2>Waiting for approval ({requests.length})</h2>
+              <p>These students asked to join {courseName(course)}. They are enrolled only when you approve.</p>
+            </div>
+          </header>
+          {requestError && <p className="kd-field-error" role="alert">{requestError}</p>}
+          <ul className="kd-requests">
+            {requests.map((r) => (
+              <li key={r.studentId}>
+                <span className="kd-person">
+                  <Avatar name={r.fullName ?? '?'} size={34} />
+                  <span>
+                    <strong>{r.fullName}</strong>
+                    <small>
+                      {[r.email, r.program, r.requestedOn && `asked ${formatDate(new Date(r.requestedOn).getTime(), { day: 'numeric', month: 'short' })}`]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                </span>
+                <span className="kd-row-actions">
+                  <button type="button" className="kd-btn kd-btn-dark kd-btn-sm" onClick={() => approve(r)} disabled={answering !== null}>
+                    {answering === r.studentId ? 'Saving…' : 'Approve'}
+                  </button>
+                  <button type="button" className="kd-btn kd-btn-ghost kd-btn-sm" onClick={() => decline(r)} disabled={answering !== null}>
+                    Decline
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      )}
+
       <article className="kd-card">
         <header className="kd-card-head">
           <div>
@@ -403,7 +505,7 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange }) {
               {[termLabel(course.yearLevel, course.semester), unitsText(course.units)].filter(Boolean).join(' · ')}
               {course.yearLevel || course.units ? ' · ' : ''}
               {course.studentCount} student{course.studentCount === 1 ? '' : 's'} enrolled ·{' '}
-              {course.selfEnroll ? 'open for self-enrollment' : 'teacher adds students'}
+              {course.selfEnroll ? 'open to join requests' : 'teacher adds students'}
             </p>
           </div>
           <span className="kd-row-actions">

@@ -31,6 +31,8 @@ function cardFor(rec, { status, quizzes, diagnostics }) {
   };
 
   switch (rec.kind) {
+    case 'notes':
+      return { ...base, label: 'Notes', time: 'Study notes', cta: 'Read notes' };
     case 'lesson':
       return { ...base, label: 'Lesson', time: 'Short read', cta: 'Start lesson' };
     case 'practice':
@@ -80,7 +82,13 @@ function UpNextCard({ rec, rank, card, onDone }) {
     );
   } else {
     action = (
-      <Link to={rec.to} state={rec.state} className="kd-upnext-btn">
+      <Link
+        to={rec.to}
+        state={rec.state}
+        className="kd-upnext-btn"
+        // Opening the notes counts as reading them, so the card makes room for the next step.
+        onClick={rec.kind === 'notes' ? () => onDone?.(rec.key) : undefined}
+      >
         {card.cta}
         <span className="kd-sr-only">: {card.title}</span>
       </Link>

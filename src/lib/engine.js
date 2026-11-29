@@ -15,6 +15,7 @@ import {
   topicsOf,
 } from '../data/curriculum';
 import { canGenerate, generateQuestion } from './generators';
+import { hasNotes } from '../data/notes';
 
 export const MASTERY = 80; // a topic at or above this has no gap
 export const PREREQ_WEAK = 60; // a prerequisite below this is "missing"
@@ -102,16 +103,37 @@ const BASE_REASON = {
 
 const pct = (c, t) => (t ? Math.round((c / t) * 100) : 0);
 
+/** Below this topic score a gap is never "careless": missing most of a topic is not a slip. */
+export const CARELESS_MIN = 50;
+
 export function severityFor(score, type) {
   const s = score < 40 ? 'critical' : score < 65 ? 'moderate' : 'mild';
   return type === 'careless' && s === 'critical' ? 'moderate' : s;
 }
 
+/** A topic's gap type, given the score: a low score overrides "careless". */
+export const gapTypeForScore = (type, score) => (type === 'careless' && score < CARELESS_MIN ? 'concept' : type);
+
 const GAP_SUMMARY = {
-  concept: (t) => `The core idea of ${t} is not clicking yet, so the same kind of mistake repeats.`,
-  careless: (t) => `You know ${t}, but small slips cost you points. Slowing down will fix most of it.`,
-  prerequisite: (t, pre) => `${t} is hard right now because ${pre} needs work first.`,
+  concept: (t) => `You haven't got the main idea of ${t} yet, so the same mistake keeps coming back.`,
+  careless: (t) => `You understand ${t}, but small mistakes cost you points.`,
+  prerequisite: (t, pre) => `${t} is hard right now because you still need to learn ${pre} first.`,
 };
+
+/** The one thing to do next for a gap of this type, in plain words. */
+const GAP_NEXT_STEP = {
+  concept: () => 'Read the short lesson, then try a few practice questions.',
+  careless: () => 'Redo the questions slowly and check your last step before you answer.',
+  prerequisite: (t, pre) => `Review ${pre} first, then come back to ${t}.`,
+};
+
+/** Plain-language summary of a gap. pre: names of the weak prerequisites, if any. */
+export const gapSummary = (type, topicName, pre = []) =>
+  GAP_SUMMARY[type](topicName, pre.join(' and ') || 'an earlier skill');
+
+/** Plain-language next step for a gap. */
+export const gapNextStep = (type, topicName, pre = []) =>
+  GAP_NEXT_STEP[type](topicName, pre.join(' and ') || 'the earlier skill');
 
 /**
  * Grade a finished quiz or mastery check.
@@ -140,7 +162,6 @@ export function gradeAttempt({ quiz, questions, responses, kind = 'quiz', topicI
     let type = error;
     const reasons = [];
     if (!correct) {
-      reasons.push(BASE_REASON[error]);
       const weakPre = (topicById(q.topicId)?.prereqs ?? [])
         .map((id) => ({ id, score: prereqScore(id) }))
         .filter((p) => p.score !== null && p.score < PREREQ_WEAK);
@@ -157,6 +178,8 @@ export function gradeAttempt({ quiz, questions, responses, kind = 'quiz', topicI
         type = 'careless';
         reasons.push('You got an equal or harder question on this skill right.');
       }
+      // The general reason goes first, and matches the final type (not the option's first guess).
+      reasons.unshift(BASE_REASON[type]);
     }
     return {
       questionId: q.id,
@@ -182,7 +205,8 @@ export function gradeAttempt({ quiz, questions, responses, kind = 'quiz', topicI
       const misses = items.filter((i) => i.topicId === t.id && !i.correct);
       const counts = { concept: 0, careless: 0, prerequisite: 0 };
       misses.forEach((m) => { counts[m.error] += 1; });
-      const type = counts.prerequisite ? 'prerequisite' : counts.careless > counts.concept ? 'careless' : 'concept';
+      const byCount = counts.prerequisite ? 'prerequisite' : counts.careless > counts.concept ? 'careless' : 'concept';
+      const type = gapTypeForScore(byCount, t.pct);
       const name = topicById(t.id).name;
       const weakPre = (topicById(t.id).prereqs ?? []).filter((id) => (prereqScore(id) ?? 100) < PREREQ_WEAK);
       return {
@@ -192,7 +216,7 @@ export function gradeAttempt({ quiz, questions, responses, kind = 'quiz', topicI
         pct: t.pct,
         misses: misses.length,
         prereqs: weakPre,
-        summary: GAP_SUMMARY[type](name, weakPre.map((id) => topicById(id).name).join(' and ') || 'an earlier skill'),
+        summary: gapSummary(type, name, weakPre.map((id) => topicById(id).name)),
         reasons: [...new Set(misses.flatMap((m) => m.reasons))],
         competencies: [...new Set(misses.map((m) => m.competencyId))],
       };
@@ -479,6 +503,12 @@ const LESSON_REASON = {
   prerequisite: (t, pre) => `${t} builds on ${pre}. The lesson shows how they connect.`,
 };
 
+const NOTES_REASON = {
+  concept: (t) => `You missed the idea behind ${t}. The notes explain it with examples and code, then a quick self-check.`,
+  careless: (t) => `A quick refresher on ${t}: the notes list the common mistakes, which is where your points went.`,
+  prerequisite: (t, pre) => `${t} builds on ${pre}. Read its notes to see how they connect.`,
+};
+
 const SEVERITY_BOOST = { critical: 12, moderate: 6, mild: 0 };
 
 /** The key a resource recommendation is remembered by (so "done" sticks until the gap reopens). */
@@ -535,7 +565,18 @@ export function recommendations({ attempts, path, quizzes = [], done = {}, diagn
     const base = 90 - i * 8 + SEVERITY_BOOST[gap.severity] - (waitingOn.length ? 14 : 0);
     const common = { topic, gapType: gap.type, severity: gap.severity, gapKey: gap.attemptId, waitingOn };
 
-    if (!practice.lessonRead) {
+    // Study notes for the topic (they include the short lesson), first when the idea is the problem.
+    if (hasNotes(topic.id)) {
+      add({
+        ...common,
+        key: `notes:${topic.id}:${gap.attemptId}`,
+        kind: 'notes',
+        title: `Read the ${name} notes`,
+        reason: NOTES_REASON[gap.type](name, pre || 'earlier skills'),
+        to: `/dashboard/notes/${topic.id}`,
+        priority: base + (practice.lessonRead ? -2 : 5),
+      });
+    } else if (!practice.lessonRead) {
       add({
         ...common,
         key: `lesson:${topic.id}:${gap.attemptId}`,
@@ -573,7 +614,9 @@ export function recommendations({ attempts, path, quizzes = [], done = {}, diagn
     // The most useful material for this gap: the teacher's own first, then the best type for the gap.
     const order = BEST_MATERIAL[gap.type];
     const fit = (r) => (order.includes(r.type) ? order.indexOf(r.type) : order.length);
+    // Built-in materials without a link have nothing to open, so only linked or teacher materials count.
     const material = item.resources
+      .filter((r) => r.url || !r.builtIn)
       .filter((r) => !done[resourceKey(topic.id, r, gap.attemptId)])
       .sort((a, b) => Number(Boolean(a.builtIn)) - Number(Boolean(b.builtIn)) || fit(a) - fit(b))[0];
     if (material) {

@@ -9,6 +9,7 @@ import DashboardPage from './pages/shared/DashboardPage';
 // Student
 import QuizPicker from './pages/student/QuizPicker';
 import StudentCourses from './pages/student/StudentCourses';
+import CourseNotes from './pages/student/CourseNotes';
 import QuizScreen from './pages/student/QuizScreen';
 import RecommendationHub from './pages/student/RecommendationHub';
 import LearningPath from './pages/student/LearningPath';
@@ -64,6 +65,8 @@ function App() {
 
           {/* Student: assess → gap report → learning path → practice → mastery check */}
           <Route path="my-courses" element={student(<StudentCourses />)} />
+          <Route path="notes" element={student(<CourseNotes />)} />
+          <Route path="notes/:topicId" element={student(<CourseNotes />)} />
           <Route path="quiz" element={student(<QuizPicker />)} />
           <Route path="quiz/:quizId" element={student(<QuizScreen mode="quiz" />)} />
           <Route path="results" element={student(<RecommendationHub />)} />
