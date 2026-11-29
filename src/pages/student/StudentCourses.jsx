@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import useAuth from '../../context/useAuth';
+import { subjectForCourseCode, topicsOf } from '../../data/curriculum';
+import { hasNotes } from '../../data/notes';
 import { enrollApi } from '../../services/coursesApi';
 import { CURRICULUM, SEMESTER_LABELS, YEAR_LABELS, courseLabel, termLabel } from '../../data/bsitCurriculum';
 import { EmptyState } from '../../components/dashboard/DashWidgets';
@@ -7,10 +10,19 @@ import { PlusIcon } from '../../components/dashboard/DashIcons';
 
 const unitsOf = (c) => (c.units === null || c.units === undefined ? 0 : Number(c.units));
 
-/** One class: subject, section, teacher, term and units, with an enroll or drop button. */
-function ClassCard({ course, enrolled, busy, onEnroll, onDrop }) {
+/** The first topic of a class that has notes, or null when the class has none yet. */
+const firstNoteOf = (course) => {
+  const subject = subjectForCourseCode(course.subjectCode);
+  return subject ? topicsOf(subject.id).find((t) => hasNotes(t.id))?.id ?? null : null;
+};
+
+/** The student's status in a class; older servers only sent `enrolled`. */
+const statusOf = (x) => x.status ?? (x.enrolled ? 'enrolled' : 'none');
+
+/** One class: subject, section, teacher, term and units, with the action that fits its status. */
+function ClassCard({ course, status, busy, onRequest, onLeave }) {
   return (
-    <li className={`kd-class-card ${enrolled ? 'is-enrolled' : ''}`}>
+    <li className={`kd-class-card ${status === 'enrolled' ? 'is-enrolled' : ''} ${status === 'pending' ? 'is-pending' : ''}`}>
       <div className="kd-class-main">
         <span className="kd-class-code">{course.subjectCode ?? 'Class'}</span>
         <strong>{course.title}</strong>
@@ -22,17 +34,32 @@ function ClassCard({ course, enrolled, busy, onEnroll, onDrop }) {
             .filter(Boolean)
             .join(' · ')}
         </small>
+        {status === 'declined' && <small className="kd-class-declined">Your teacher declined your last request.</small>}
       </div>
-      {enrolled ? (
+      {status === 'enrolled' && (
         <div className="kd-class-actions">
           <span className="kd-chip kd-chip-ok">Enrolled</span>
-          <button type="button" className="kd-link-btn kd-small" onClick={onDrop} disabled={busy}>
+          {firstNoteOf(course) && (
+            <Link to={`/dashboard/notes/${firstNoteOf(course)}`} className="kd-link-btn kd-small">
+              📘 Notes
+            </Link>
+          )}
+          <button type="button" className="kd-link-btn kd-small" onClick={onLeave} disabled={busy}>
             Drop
           </button>
         </div>
-      ) : (
-        <button type="button" className="kd-btn kd-btn-dark kd-btn-sm" onClick={onEnroll} disabled={busy}>
-          {busy ? 'Enrolling…' : (<><PlusIcon size={15} /> Enroll</>)}
+      )}
+      {status === 'pending' && (
+        <div className="kd-class-actions">
+          <span className="kd-chip kd-chip-wait">⏳ Waiting for approval</span>
+          <button type="button" className="kd-link-btn kd-small" onClick={onLeave} disabled={busy}>
+            Cancel request
+          </button>
+        </div>
+      )}
+      {(status === 'none' || status === 'declined') && (
+        <button type="button" className="kd-btn kd-btn-dark kd-btn-sm" onClick={onRequest} disabled={busy}>
+          {busy ? 'Enrolling…' : (<><PlusIcon size={15} /> {status === 'declined' ? 'Enroll again' : 'Enroll'}</>)}
         </button>
       )}
     </li>
@@ -40,14 +67,15 @@ function ClassCard({ course, enrolled, busy, onEnroll, onDrop }) {
 }
 
 /**
- * Student: self-enrollment. Browse the classes teachers have opened (by year and semester of the
- * curriculum), enroll, and drop. The teacher sees enrolled students on their class roster.
+ * Student: joining classes. Browse the classes teachers have opened (by year and semester of the
+ * curriculum) and ask to join; the teacher approves each request before the student is enrolled.
+ * Pending requests can be cancelled, and enrolled classes dropped.
  */
 export default function StudentCourses() {
   const { authRequest, isPreview } = useAuth();
   const api = useMemo(() => enrollApi(authRequest), [authRequest]);
 
-  const [items, setItems] = useState(null); // [{ course, enrolled }]
+  const [items, setItems] = useState(null); // [{ course, status }]
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [message, setMessage] = useState(null); // { type: 'ok' | 'error', text }
@@ -59,7 +87,7 @@ export default function StudentCourses() {
     () =>
       api
         .list()
-        .then((list) => setItems(Array.isArray(list) ? list : []))
+        .then((list) => setItems(Array.isArray(list) ? list.map((x) => ({ course: x.course, status: statusOf(x) })) : []))
         .catch((err) => setLoadError(err.message)),
     [api]
   );
@@ -74,20 +102,21 @@ export default function StudentCourses() {
     fetchItems();
   };
 
-  const setEnrolled = (courseId, enrolled, delta) =>
+  const setStatus = (courseId, status, countDelta = 0) =>
     setItems((list) =>
       list.map((x) =>
-        x.course.id === courseId ? { course: { ...x.course, studentCount: x.course.studentCount + delta }, enrolled } : x
+        x.course.id === courseId ? { course: { ...x.course, studentCount: x.course.studentCount + countDelta }, status } : x
       )
     );
 
-  const enroll = async (course) => {
+  const requestToJoin = async (course) => {
     setBusyId(course.id);
     setMessage(null);
     try {
-      await api.enroll(course.id);
-      setEnrolled(course.id, true, 1);
-      setMessage({ type: 'ok', text: `You are now enrolled in ${courseLabel(course)}.` });
+      await api.requestToJoin(course.id);
+      setStatus(course.id, 'pending');
+      const who = course.teacherName ? course.teacherName : 'your teacher';
+      setMessage({ type: 'ok', text: `Request sent. You will be enrolled in ${courseLabel(course)} once ${who} approves it.` });
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -95,17 +124,17 @@ export default function StudentCourses() {
     }
   };
 
-  const drop = async (course) => {
-    if (!window.confirm(`Drop ${courseLabel(course)}? Your quiz results stay saved.`)) return;
+  const leave = async (course, status) => {
+    const enrolled = status === 'enrolled';
+    if (enrolled && !window.confirm(`Drop ${courseLabel(course)}? Your quiz results stay saved.`)) return;
     setBusyId(course.id);
     setMessage(null);
     try {
-      await api.drop(course.id);
-      // A closed class disappears once dropped; an open one goes back to the available list.
-      setItems((list) =>
-        course.selfEnroll ? list.map((x) => (x.course.id === course.id ? { course: { ...x.course, studentCount: x.course.studentCount - 1 }, enrolled: false } : x)) : list.filter((x) => x.course.id !== course.id)
-      );
-      setMessage({ type: 'ok', text: `You dropped ${courseLabel(course)}.` });
+      await api.leave(course.id);
+      // A class closed to requests disappears once left; an open one goes back to the available list.
+      if (course.selfEnroll) setStatus(course.id, 'none', enrolled ? -1 : 0);
+      else setItems((list) => list.filter((x) => x.course.id !== course.id));
+      setMessage({ type: 'ok', text: enrolled ? `You dropped ${courseLabel(course)}.` : `Request to join ${courseLabel(course)} cancelled.` });
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -119,8 +148,8 @@ export default function StudentCourses() {
         <p className="kd-eyebrow">Enrollment</p>
         <h1>My courses</h1>
         <p>
-          Enroll in the classes you are taking this term ({CURRICULUM.program}, curriculum {CURRICULUM.schoolYear}). Your
-          teacher sees your results once you are enrolled.
+          Ask to join the classes you are taking this term ({CURRICULUM.program}, curriculum {CURRICULUM.schoolYear}). Your
+          teacher approves each request; once you are enrolled, they see your results.
         </p>
       </div>
     </header>
@@ -139,15 +168,16 @@ export default function StudentCourses() {
     );
   }
 
-  const enrolled = (items ?? []).filter((x) => x.enrolled).map((x) => x.course);
+  const list = items ?? [];
+  const enrolled = list.filter((x) => x.status === 'enrolled').map((x) => x.course);
+  const pending = list.filter((x) => x.status === 'pending').map((x) => x.course);
   const totalUnits = enrolled.reduce((sum, c) => sum + unitsOf(c), 0);
   const q = query.trim().toLowerCase();
-  const available = (items ?? [])
-    .filter((x) => !x.enrolled)
-    .map((x) => x.course)
-    .filter((c) => year === 'all' || String(c.yearLevel) === year)
-    .filter((c) => semester === 'all' || String(c.semester) === semester)
-    .filter((c) => `${c.subjectCode ?? ''} ${c.title} ${c.section ?? ''} ${c.teacherName ?? ''}`.toLowerCase().includes(q));
+  const available = list
+    .filter((x) => x.status === 'none' || x.status === 'declined')
+    .filter((x) => year === 'all' || String(x.course.yearLevel) === year)
+    .filter((x) => semester === 'all' || String(x.course.semester) === semester)
+    .filter((x) => `${x.course.subjectCode ?? ''} ${x.course.title} ${x.course.section ?? ''} ${x.course.teacherName ?? ''}`.toLowerCase().includes(q));
 
   return (
     <section className="kd-stage kd-page">
@@ -181,26 +211,46 @@ export default function StudentCourses() {
               </div>
             </header>
             {enrolled.length === 0 ? (
-              <p className="kd-muted">You are not enrolled in any class yet. Pick yours from the list below.</p>
+              <p className="kd-muted">
+                {pending.length
+                  ? 'You are not enrolled yet. Your requests below are waiting for your teacher.'
+                  : 'You are not enrolled in any class yet. Ask to join yours from the list below.'}
+              </p>
             ) : (
               <ul className="kd-class-list">
                 {enrolled.map((c) => (
-                  <ClassCard key={c.id} course={c} enrolled busy={busyId === c.id} onDrop={() => drop(c)} />
+                  <ClassCard key={c.id} course={c} status="enrolled" busy={busyId === c.id} onLeave={() => leave(c, 'enrolled')} />
                 ))}
               </ul>
             )}
           </article>
 
+          {pending.length > 0 && (
+            <article className="kd-card">
+              <header className="kd-card-head">
+                <div>
+                  <h2>Waiting for approval</h2>
+                  <p>Your teacher has not answered these requests yet. You are enrolled once they approve.</p>
+                </div>
+              </header>
+              <ul className="kd-class-list">
+                {pending.map((c) => (
+                  <ClassCard key={c.id} course={c} status="pending" busy={busyId === c.id} onLeave={() => leave(c, 'pending')} />
+                ))}
+              </ul>
+            </article>
+          )}
+
           <article className="kd-card">
             <header className="kd-card-head">
               <div>
                 <h2>Available classes</h2>
-                <p>Classes your teachers have opened for self-enrollment.</p>
+                <p>Classes your teachers have opened. Send a request; your teacher approves it.</p>
               </div>
             </header>
             <div className="kd-toolbar">
               <input
-                className="kd-input kd-search"
+                className="kd-input kd-input-sm"
                 type="search"
                 placeholder="Search by code, subject, section or teacher"
                 value={query}
@@ -222,14 +272,20 @@ export default function StudentCourses() {
             </div>
             {available.length === 0 ? (
               <p className="kd-muted">
-                {items.some((x) => !x.enrolled)
+                {list.some((x) => x.status === 'none' || x.status === 'declined')
                   ? 'No classes match your filters.'
                   : 'No open classes right now. Your teacher can also add you to their class directly.'}
               </p>
             ) : (
               <ul className="kd-class-list">
-                {available.map((c) => (
-                  <ClassCard key={c.id} course={c} busy={busyId === c.id} onEnroll={() => enroll(c)} />
+                {available.map((x) => (
+                  <ClassCard
+                    key={x.course.id}
+                    course={x.course}
+                    status={x.status}
+                    busy={busyId === x.course.id}
+                    onRequest={() => requestToJoin(x.course)}
+                  />
                 ))}
               </ul>
             )}

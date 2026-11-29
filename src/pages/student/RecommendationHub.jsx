@@ -2,8 +2,10 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Fireworks } from '../../components/landing/Fireworks';
 import { GAP_TYPES, competencyById, topicById } from '../../data/curriculum';
-import { CHECK_PASS, masteryLevel } from '../../lib/engine';
+import { CHECK_PASS, gapNextStep, gapSummary, gapTypeForScore, masteryLevel, severityFor } from '../../lib/engine';
 import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
+import useGapInsights, { missedIn } from '../../hooks/useGapInsights';
+import { hasNotes } from '../../data/notes';
 import { Bar, EmptyState, GapTypeChip, LevelChip, MasteryRing, SeverityChip } from '../../components/dashboard/DashWidgets';
 import { ArrowIcon, ChatIcon, CheckIcon, XIcon } from '../../components/dashboard/DashIcons';
 import { ChangesPanel, RecCard } from '../../components/dashboard/Recommendations';
@@ -26,6 +28,7 @@ export default function RecommendationHub() {
   const sorted = [...attempts].sort((a, b) => b.takenAt - a.takenAt);
   const attempt = attemptId ? attempts.find((a) => a.id === attemptId) : sorted[0];
   const celebrate = Boolean(location.state?.fresh) && attempt && (attempt.passed || (attempt.kind === 'quiz' && attempt.pct >= 80));
+  const ai = useGapInsights(attempt, student);
 
   // Celebrate once, right after finishing; then drop the flag so a refresh does not replay it.
   useEffect(() => {
@@ -111,45 +114,94 @@ export default function RecommendationHub() {
         <article className="kd-card">
           <header className="kd-card-head">
             <div>
-              <h2>Where you&rsquo;re weak, and why</h2>
+              <h2>Where you need help</h2>
               <p>
                 {attempt.gaps.length
-                  ? 'Each gap is labelled by type and severity, with the evidence behind it.'
+                  ? 'The topics you missed, the questions you got wrong, and what to do next.'
                   : 'No gaps in this quiz: every topic is at 80% or higher.'}
               </p>
+              {ai.status === 'loading' && (
+                <p className="kd-ai-note" aria-live="polite">
+                  <span className="kd-ai-dot" aria-hidden="true" /> Kasalig AI is reading your answers…
+                </p>
+              )}
+              {ai.status === 'ready' && <p className="kd-ai-note">✨ Explained by Kasalig AI, based on your answers.</p>}
+              {ai.status === 'error' && (
+                <p className="kd-ai-note is-off">
+                  Showing the standard explanation. {ai.error}{' '}
+                  <button type="button" className="kd-link-btn kd-small" onClick={ai.retry}>
+                    Try again
+                  </button>
+                </p>
+              )}
             </div>
           </header>
           {attempt.gaps.length > 0 && (
             <div className="kd-gap-cards">
               {attempt.gaps.map((g) => {
                 const topic = topicById(g.topicId);
+                const score = attempt.topics.find((t) => t.id === g.topicId);
+                const insight = ai.insights[g.topicId];
+                // The AI's verdict when it has one; otherwise the rules, recomputed from the score so
+                // results saved before the "never careless below 50%" rule read correctly too.
+                const type = insight?.type ?? gapTypeForScore(g.type, g.pct);
+                const severity = severityFor(g.pct, type);
+                const pre = (g.prereqs ?? []).map((id) => topicById(id)?.name).filter(Boolean);
+                const missed = missedIn(attempt, g.topicId);
                 return (
                   <section key={g.topicId} className="kd-gap-card" style={{ '--c': topic.color, '--t': topic.tint }}>
                     <header>
                       <h3>{topic.name}</h3>
-                      <strong>{g.pct}%</strong>
+                      {score && (
+                        <span className="kd-gap-score">
+                          <b>{score.correct}</b> of {score.total} right
+                        </span>
+                      )}
                     </header>
                     <div className="kd-chip-row">
-                      <GapTypeChip type={g.type} />
-                      <SeverityChip severity={g.severity} />
+                      <GapTypeChip type={type} />
+                      <SeverityChip severity={severity} />
                     </div>
-                    <p className="kd-gap-summary">{g.summary}</p>
-                    <h4>Why we think so</h4>
-                    <ul className="kd-why">
-                      {g.reasons.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                    <p className="kd-muted kd-small">
-                      Competencies: {g.competencies.map((c) => competencyById(c)?.code).join(', ')}
+                    <p className="kd-gap-summary">{insight?.explanation ?? gapSummary(type, topic.name, pre)}</p>
+
+                    {missed.length > 0 && (
+                      <>
+                        <h4>Questions you missed</h4>
+                        <ul className="kd-gap-misses">
+                          {missed.map((m, i) => (
+                            <li key={`${m.questionId}-${i}`}>
+                              <p className="kd-gap-miss-q">{m.prompt}</p>
+                              <p className="kd-gap-miss-a">
+                                <span className="is-wrong">You: {m.response}</span>
+                                <span className="is-right">Answer: {m.correctAnswer}</span>
+                              </p>
+                              {insight?.mistakes?.[i] && <p className="kd-gap-miss-why">{insight.mistakes[i]}</p>}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+
+                    <p className="kd-gap-next">
+                      <b>What to do next:</b> {insight?.nextStep ?? gapNextStep(type, topic.name, pre)}
                     </p>
-                    <button
-                      type="button"
-                      className="kd-btn kd-btn-soft"
-                      onClick={() => navigate('/dashboard/tutor', { state: { topicId: g.topicId } })}
-                    >
-                      <ChatIcon size={17} /> Ask Kasalig about it
-                    </button>
+                    <div className="kd-gap-actions">
+                      <Link to={`/dashboard/practice/${g.topicId}`} className="kd-btn kd-btn-dark kd-btn-sm">
+                        Practice this
+                      </Link>
+                      {hasNotes(g.topicId) && (
+                        <Link to={`/dashboard/notes/${g.topicId}`} className="kd-btn kd-btn-ghost kd-btn-sm">
+                          📘 Read notes
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        className="kd-btn kd-btn-soft kd-btn-sm"
+                        onClick={() => navigate('/dashboard/tutor', { state: { topicId: g.topicId } })}
+                      >
+                        <ChatIcon size={16} /> Ask Kasalig
+                      </button>
+                    </div>
                   </section>
                 );
               })}
