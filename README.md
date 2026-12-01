@@ -27,10 +27,9 @@ Students may struggle with identifying their specific learning gaps due to curri
 
 Update this section to match the technologies actually used in the project.
 
-* **Frontend:** React and Vite
-* **Backend:** Spring Boot
-* **AI Integration:** Google Gemini API
-* **Database and Authentication:** Supabase
+* **Frontend (this repository):** React and Vite
+* **Backend:** Spring Boot, MySQL and JWT authentication, in a separate repository: https://github.com/Jaex10x/Kasaig-bAI-backend
+* **AI Integration:** Google Gemini API (called from the backend)
 
 ## 6. Team Members
 
@@ -57,13 +56,13 @@ Update this section to match the technologies actually used in the project.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/Jaex10x/Kasalig-bAI.git
+   git clone https://github.com/Jaex10x/Kasalig_bAI.git
    ```
 
 2. Navigate to the project directory:
 
    ```bash
-   cd Kasalig-bAI
+   cd Kasalig_bAI
    ```
 
 3. Install frontend dependencies from the directory containing `package.json`:
@@ -80,7 +79,7 @@ Update this section to match the technologies actually used in the project.
    npm run dev
    ```
 
-6. Start the Spring Boot backend separately, from its backend directory, using the project's configured build tool and instructions.
+6. Start the backend separately: clone https://github.com/Jaex10x/Kasaig-bAI-backend and follow its README. It runs at `http://localhost:8080`, which the frontend uses by default (set `VITE_API_BASE_URL` in `.env` to change it).
 
 ## 8. Task Board
 
@@ -90,4 +89,5 @@ Use the task board to track assigned tasks, deadlines, progress, and team respon
 
 ## 9. Project Repository
 
-**GitHub:** https://github.com/Jaex10x/Kasalig-bAI
+* **Frontend (this repository):** https://github.com/Jaex10x/Kasalig_bAI
+* **Backend:** https://github.com/Jaex10x/Kasaig-bAI-backend
