@@ -56,13 +56,13 @@ Update this section to match the technologies actually used in the project.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/Jaex10x/Kasalig_bAI.git
+   git clone https://github.com/Jaex10x/Kasalig_bAI-frontend.git
    ```
 
 2. Navigate to the project directory:
 
    ```bash
-   cd Kasalig_bAI
+   cd Kasalig_bAI-frontend
    ```
 
 3. Install frontend dependencies from the directory containing `package.json`:
@@ -89,5 +89,5 @@ Use the task board to track assigned tasks, deadlines, progress, and team respon
 
 ## 9. Project Repository
 
-* **Frontend (this repository):** https://github.com/Jaex10x/Kasalig_bAI
+* **Frontend (this repository):** https://github.com/Jaex10x/Kasalig_bAI-frontend
 * **Backend:** https://github.com/Jaex10x/Kasaig-bAI-backend
