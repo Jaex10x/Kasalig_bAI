@@ -3,7 +3,6 @@ import LandingPage from './pages/public/LandingPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import EditAccountPage from './pages/auth/EditAccountPage';
 import PreviewPage from './pages/public/PreviewPage';
 import DashboardPage from './pages/shared/DashboardPage';
 // Student
@@ -26,6 +25,7 @@ import QuizBuilder from './pages/teacher/QuizBuilder';
 import QuizEditor from './pages/teacher/QuizEditor';
 import ResourceLibrary from './pages/teacher/ResourceLibrary';
 import CurriculumMap from './pages/shared/CurriculumMap';
+import ProfileSettings from './pages/shared/ProfileSettings';
 // Admin
 import ManageClasses from './pages/admin/ManageClasses';
 import ManageSubjects from './pages/admin/ManageSubjects';
@@ -62,6 +62,8 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           {/* Student, teacher or admin home, by role */}
           <Route index element={<DashboardPage />} />
+          {/* Everyone: their own photo and details */}
+          <Route path="profile" element={<ProfileSettings />} />
 
           {/* Student: assess → gap report → learning path → practice → mastery check */}
           <Route path="my-courses" element={student(<StudentCourses />)} />
@@ -97,7 +99,8 @@ function App() {
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
-        <Route path="/account/edit" element={<EditAccountPage />} />
+        {/* The old edit-account page now lives in the dashboard. */}
+        <Route path="/account/edit" element={<Navigate to="/dashboard/profile" replace />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

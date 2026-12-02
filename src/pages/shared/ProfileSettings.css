@@ -1,0 +1,293 @@
+/* ==========================================================================
+   Profile settings: one calm card with the photo on top and details below.
+   Uses the dashboard's --kd-* colours, inputs (.kd-input/.kd-select) and type.
+   ========================================================================== */
+
+/* Two cards side by side that fill the stage: who you are | what you can edit. */
+.kp-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.kd-card.kp-card {
+  padding: 0;
+  animation: kp-rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.kp-details { animation-delay: 0.06s; }
+
+/* The details card keeps its save bar at the bottom, level with the summary card. */
+.kp-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kp-details .kp-section { flex: 1; }
+
+.kp-section { padding: 28px 30px; }
+.kp-section + .kp-section { border-top: 1px solid var(--kd-line); }
+
+.kp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.kp-section-head h2 { font-size: 16px; font-weight: 700; }
+
+.kp-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kd-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* ---------- Summary card (photo) ---------- */
+.kd-card.kp-summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 34px 24px 26px;
+  overflow: hidden;
+  text-align: center;
+}
+/* A soft warm wash behind the photo. */
+.kp-summary::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 104px;
+  background: linear-gradient(135deg, #fdeee3, #fef4e4);
+}
+.kp-summary > * { position: relative; }
+
+.kp-photo-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--kd-line);
+}
+
+.kp-photo {
+  position: relative;
+  flex: none;
+  padding: 5px;
+  border-radius: 9999px;
+  /* A thin orange → amber ring, the brand's two accents. */
+  background: conic-gradient(from 210deg, var(--kd-orange), var(--kd-amber), var(--kd-orange));
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.kp-photo.is-dragging {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 8px rgba(222, 122, 64, 0.15);
+}
+
+.kp-photo-btn {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 4px solid #ffffff;
+  border-radius: 9999px;
+  background: #ffffff;
+  cursor: pointer;
+  overflow: hidden;
+}
+.kp-photo-btn:disabled { cursor: default; }
+.kp-photo-btn:focus-visible { outline: 3px solid var(--kd-amber); outline-offset: 6px; }
+
+.kp-photo-img {
+  display: block;
+  animation: kp-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.kp-photo-img .kd-avatar { display: grid; font-size: 36px !important; }
+/* Initials sit on the brand orange instead of a random colour. */
+.kp-photo-img .kd-avatar:not(.is-photo) {
+  background: linear-gradient(140deg, var(--kd-orange), var(--kd-amber)) !important;
+}
+
+.kp-photo-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgba(29, 20, 14, 0.45);
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.kp-photo-overlay svg { transform: translateY(4px); transition: transform 0.2s ease; }
+.kp-photo-btn:hover:not(:disabled) .kp-photo-overlay,
+.kp-photo-btn:focus-visible .kp-photo-overlay,
+.kp-photo.is-dragging .kp-photo-overlay { opacity: 1; }
+.kp-photo-btn:hover:not(:disabled) .kp-photo-overlay svg,
+.kp-photo.is-dragging .kp-photo-overlay svg { transform: none; }
+
+.kp-photo-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+}
+.kp-email {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--kd-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kp-program { color: var(--kd-body); }
+.kp-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--kd-ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kp-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--kd-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.kp-role {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: #fdeee3;
+  color: var(--kd-orange);
+  font-size: 12px;
+  font-weight: 700;
+}
+.kp-photo-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.kp-hint { color: var(--kd-muted); font-size: 12.5px; }
+
+/* ---------- Fields ---------- */
+.kp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.kp-fields .kd-input:disabled,
+.kp-fields .kd-select:disabled {
+  background: var(--kd-panel);
+  color: var(--kd-body);
+  cursor: not-allowed;
+}
+
+/* ---------- Buttons ---------- */
+.kp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 18px;
+  border: 1.5px solid transparent;
+  border-radius: 9999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+.kp-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.kp-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.kp-btn:focus-visible { outline: 3px solid var(--kd-amber); outline-offset: 3px; }
+
+.kp-btn-soft { background: #fdeee3; color: #b5571f; }
+.kp-btn-soft:hover:not(:disabled) { background: #fbe2cf; }
+.kp-btn-text { padding-inline: 12px; background: none; color: var(--kd-muted); }
+.kp-btn-text:hover:not(:disabled) { color: #b42318; }
+.kp-btn-ghost { background: #ffffff; border-color: var(--kd-line); color: var(--kd-ink); }
+.kp-btn-ghost:hover:not(:disabled) { border-color: var(--kd-muted); }
+.kp-btn-dark { background: var(--kd-dark); color: #ffffff; }
+.kp-btn-dark:hover:not(:disabled) { background: #3a2619; }
+.kp-btn-dark:disabled { box-shadow: none; }
+
+/* ---------- Save bar ---------- */
+.kp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 30px;
+  border-top: 1px solid var(--kd-line);
+  border-radius: 0 0 var(--kd-radius) var(--kd-radius);
+  background: #fdfaf6;
+}
+.kp-footer-actions { display: flex; gap: 8px; margin-left: auto; }
+
+.kp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--kd-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.kp-status.is-success { color: #047857; animation: kp-slide 0.3s ease both; }
+.kp-status.is-error { color: #b42318; animation: kp-slide 0.3s ease both; }
+
+/* ---------- Keyframes ---------- */
+@keyframes kp-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes kp-pop {
+  from { opacity: 0.4; transform: scale(0.85); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes kp-slide {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- Smaller screens: the cards stack ---------- */
+@media (max-width: 900px) {
+  .kp-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .kp-section { padding: 22px 20px; }
+  .kp-footer { padding: 16px 20px; }
+  .kp-fields { grid-template-columns: minmax(0, 1fr); }
+  .kp-footer-actions { width: 100%; }
+  .kp-footer-actions .kp-btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kp-card,
+  .kp-photo-img,
+  .kp-status { animation: none !important; }
+  .kp-photo,
+  .kp-btn,
+  .kp-photo-overlay,
+  .kp-photo-overlay svg { transition: none; }
+}

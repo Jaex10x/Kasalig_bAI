@@ -12,6 +12,8 @@ export const AUTH_ENDPOINTS = {
   adminLogin: '/api/admin/login',
   // Needs the login token: who the token belongs to (used to check a saved session on page load).
   me: '/api/auth/me',
+  // Needs the login token: sets or removes the signed-in account's profile photo.
+  avatar: '/api/auth/avatar',
   updateStudent: (id) => `/api/student/updateStudent?studentId=${encodeURIComponent(id)}`,
   updateTeacher: (id) => `/api/teacher/updateTeacher?teacherId=${encodeURIComponent(id)}`,
 };

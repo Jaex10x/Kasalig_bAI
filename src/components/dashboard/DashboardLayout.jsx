@@ -137,8 +137,10 @@ export default function DashboardLayout() {
           <span />
           <span />
         </button>
-        <strong className="kd-topbar-title">{current?.label ?? 'Kasalig bAI'}</strong>
-        <Avatar name={user.fullName} size={34} />
+        <strong className="kd-topbar-title">{current?.label ?? (location.pathname === '/dashboard/profile' ? 'Profile' : 'Kasalig bAI')}</strong>
+        <Link to="/dashboard/profile" aria-label="Profile settings" className="kd-topbar-avatar">
+          <Avatar name={user.fullName} size={34} src={user.avatar} />
+        </Link>
       </header>
 
       <div className="kd-frame">
@@ -182,13 +184,18 @@ export default function DashboardLayout() {
           </div>
 
           <div className="kd-account">
-            <Link to="/account/edit" className="kd-account-card" data-tip="Edit account" onClick={closeMenu}>
-              <Avatar name={user.fullName} size={38} />
+            <NavLink
+              to="/dashboard/profile"
+              className={({ isActive }) => `kd-account-card${isActive ? ' active' : ''}`}
+              data-tip="Profile settings"
+              onClick={closeMenu}
+            >
+              <Avatar name={user.fullName} size={38} src={user.avatar} />
               <span className="kd-account-text">
                 <strong>{user.fullName}</strong>
                 <small>{ROLE_LABELS[user.role]}{isPreview ? ' · preview' : ''}</small>
               </span>
-            </Link>
+            </NavLink>
             <button type="button" className="kd-nav-link kd-logout" onClick={() => setConfirmingLogout(true)} data-tip="Log out">
               <LogoutIcon size={20} />
               <span>Log out</span>
