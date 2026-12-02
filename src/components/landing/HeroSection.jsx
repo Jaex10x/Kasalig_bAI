@@ -1,4 +1,4 @@
-import { GamepadIcon, ArrowRightIcon, SparklesIcon } from './Icons';
+import { ArrowRightIcon } from './Icons';
 import QuizDemo from './QuizDemo';
 import { PixelCanvas, cellNoise, makeRamp } from './PixelCanvas';
 
@@ -66,70 +66,33 @@ export const HeroSection = ({ onStartLearning, onExplore }) => {
         fade={HERO_FADE_MS}
       />
 
-      {/* Ambient background sparkles */}
-      <div className="hero-sparkle sparkle-top-left">
-        <SparklesIcon size={24} color="#FDE68A" />
-      </div>
-      <div className="hero-sparkle sparkle-top-right">
-        <SparklesIcon size={24} color="#FDE68A" />
-      </div>
-
       <div className="kasalig-container hero-center-wrapper">
-        {/* Top Tagline Pill Badge */}
-        <div className="hero-tag-pill">
-          <span className="tag-brand-chip">KASALIG bAI</span>
-          <span className="tag-slogan">UNDERSTAND.IMPROVE.EXCEL</span>
-        </div>
-
-        {/* Main Headline with Wavy Ribbon Underline */}
         <h1 className="hero-giant-heading">
-          Learning Should<br />
-          Never Leave<br />
-          <span className="heading-highlight-word">
-            Anyone Behind.
-            {/* Playful wavy SVG squiggle underline */}
-            <svg 
-              className="wavy-underline-svg" 
-              viewBox="0 0 320 20" 
-              fill="none" 
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path 
-                d="M5 12C20 4 35 18 50 12C65 6 80 18 95 12C110 6 125 18 140 12C155 6 170 18 185 12C200 6 215 18 230 12C245 6 260 18 275 12C290 6 305 18 315 12" 
-                stroke="#DE7A40" 
-                strokeWidth="4.5" 
-                strokeLinecap="round" 
-              />
-            </svg>
+          <span className="hero-line">Learning should never</span>
+          <span className="hero-line heading-highlight-word">
+            leave{' '}
+            <span className="hero-underlined">
+              anyone behind
+              {/* One calm brush stroke that draws itself in on load */}
+              <svg className="hero-underline-svg" viewBox="0 0 320 16" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <path d="M6 11 C 90 3, 230 3, 314 9" pathLength="1" vectorEffect="non-scaling-stroke" />
+              </svg>
+            </span>
+            .
           </span>
         </h1>
 
-        {/* Subtitles */}
         <p className="hero-lead-text">
           AI quizzes and diagnostic telemetry that make studying easy.
         </p>
-        <blockquote className="hero-quote-text">
-          “Every student learns differently. Every learning gap deserves attention.”
-        </blockquote>
 
-        {/* Action Buttons */}
         <div className="hero-buttons-row">
-          <button
-            type="button"
-            className="hero-btn-dark-pill"
-            onClick={onStartLearning}
-          >
-            <GamepadIcon size={18} color="#FFFFFF" />
+          <button type="button" className="hero-btn-dark-pill" onClick={onStartLearning}>
             <span>Start learning</span>
+            <ArrowRightIcon size={15} color="#FFFFFF" />
           </button>
-
-          <button
-            type="button"
-            className="hero-btn-white-pill"
-            onClick={onExplore}
-          >
-            <span>Explore How It Works</span>
-            <ArrowRightIcon size={15} color="#1E293B" />
+          <button type="button" className="hero-btn-text-link" onClick={onExplore}>
+            See how it works
           </button>
         </div>
 

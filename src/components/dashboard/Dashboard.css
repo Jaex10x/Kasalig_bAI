@@ -84,9 +84,8 @@
   font-weight: 800;
   letter-spacing: -0.3px;
 }
-.kd-brand-link b { color: var(--kd-orange); }
-.kd-brand-link img { flex: none; transition: transform 0.3s ease; }
-.kd-brand-link:hover img { transform: rotate(-6deg) scale(1.06); }
+.kd-brand-link .kb-mark { transition: transform 0.3s ease; }
+.kd-brand-link:hover .kb-mark { transform: scale(1.05); }
 .kd-drawer-close { display: none; }
 
 .kd-nav-groups {

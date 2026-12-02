@@ -1,9 +1,30 @@
-import { useState } from 'react';
-import { LogoIcon } from './Icons';
+import { useEffect, useState } from 'react';
+import { LogoMark, Wordmark } from '../brand/Brand';
+
+// Scroll distance (px) after which the bar switches to its compact, frosted look.
+const SCROLL_THRESHOLD = 24;
 
 export const Navbar = ({ onNavigate }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setScrolled(window.scrollY > SCROLL_THRESHOLD);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const navLinks = [
     { name: 'How It Works', href: '#how-it-works' },
@@ -25,7 +46,7 @@ export const Navbar = ({ onNavigate }) => {
   };
 
   return (
-    <header className="kasalig-navbar-wrap">
+    <header className={`kasalig-navbar-wrap${scrolled ? ' is-scrolled' : ''}`}>
       {/* Floating Pill Capsule Bar */}
       <nav className="kasalig-navbar-capsule">
         {/* Brand / Logo on Left */}
@@ -34,12 +55,8 @@ export const Navbar = ({ onNavigate }) => {
           className="kasalig-logo-link" 
           onClick={(e) => handleLinkClick('Home', '#home', e)}
         >
-          <LogoIcon size={38} />
-          <div className="kasalig-logo-text">
-            <span className="kasalig-brand-name">
-              <strong>Kasalig</strong> <span className="kasalig-brand-accent">bAI</span>
-            </span>
-          </div>
+          <LogoMark size={34} />
+          <Wordmark className="kasalig-brand-name" />
         </a>
 
         {/* Right-aligned Navigation Cluster */}

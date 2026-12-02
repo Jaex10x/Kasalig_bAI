@@ -1,10 +1,4 @@
 
-// Brand logo: the Kasalig bAI "KB" mark (public/logo.png, transparent background).
-// `size` is its height; the width follows the logo's proportions.
-export const LogoIcon = ({ size = 30, className = "" }) => (
-  <img src="/logo.png" alt="" height={size} className={className} style={{ height: size, width: 'auto', display: 'block' }} />
-);
-
 export const GamepadIcon = ({ size = 18, color = "currentColor" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <line x1="6" y1="12" x2="10" y2="12" />

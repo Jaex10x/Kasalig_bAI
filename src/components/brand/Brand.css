@@ -1,0 +1,36 @@
+/* Kasalig bAI brand colours, taken from the official logo files. */
+.kb-mark,
+.kb-wordmark {
+  --kb-brand-orange: #f7860e;
+  --kb-brand-navy: #0b1a3c;
+}
+
+.kb-tone-dark {
+  --kb-brand-navy: #ffffff;
+}
+
+.kb-mark {
+  display: block;
+  flex: none;
+}
+
+.kb-mark-b {
+  fill: var(--kb-brand-orange);
+}
+
+.kb-mark-k {
+  fill: var(--kb-brand-navy);
+}
+
+.kb-wordmark {
+  color: var(--kb-brand-navy);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.kb-wordmark-accent {
+  color: var(--kb-brand-orange);
+}
