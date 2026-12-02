@@ -90,21 +90,8 @@
   gap: 10px;
 }
 
-.kb-auth-logo {
-  display: block;
-  width: auto;
-  height: 44px;
-}
-
 .kb-auth-brand-name {
   font-size: 24px;
-  font-weight: 700;
-  color: var(--kb-brown);
-  letter-spacing: -0.2px;
-}
-
-.kb-auth-brand-accent {
-  color: var(--kb-orange);
 }
 
 .kb-auth-badge {

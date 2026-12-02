@@ -11,7 +11,9 @@
   background-color: #faf7f2;
   color: #1e293b;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overflow-x: hidden;
+  /* clip (not hidden): hidden makes this a scroll container, which stops the
+     sticky navbar from sticking to the viewport. */
+  overflow-x: clip;
   position: relative;
 }
 
@@ -51,11 +53,34 @@
   gap: 56px; /* space between the logo and the links */
   border: 1px solid rgba(230, 222, 211, 0.95);
   box-shadow: 0 10px 30px -4px rgba(50, 25, 10, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
-  transition: all 0.25s ease;
+  transition:
+    padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .kasalig-navbar-capsule:hover {
   box-shadow: 0 14px 34px -4px rgba(50, 25, 10, 0.12);
+}
+
+/* Scrolled: compact, frosted pill that settles slightly closer to the top. */
+.kasalig-navbar-wrap.is-scrolled .kasalig-navbar-capsule {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  transform: translateY(-4px);
+  background-color: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border-color: rgba(230, 222, 211, 0.7);
+  box-shadow: 0 6px 20px -6px rgba(50, 25, 10, 0.14), 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kasalig-navbar-capsule {
+    transition: none;
+  }
 }
 
 .kasalig-logo-link {
@@ -67,13 +92,6 @@
 
 .kasalig-brand-name {
   font-size: 19px;
-  font-weight: 800;
-  color: #111827;
-  letter-spacing: -0.3px;
-}
-
-.kasalig-brand-accent {
-  color: #de7a40;
 }
 
 .kasalig-nav-cluster {
@@ -192,29 +210,6 @@
   align-items: center;
 }
 
-/* Sparkles in background */
-.hero-sparkle {
-  position: absolute;
-  pointer-events: none;
-  animation: sparkleTwinkle 3s ease-in-out infinite alternate;
-}
-
-.sparkle-top-left {
-  top: 40px;
-  left: 8%;
-}
-
-.sparkle-top-right {
-  top: 30px;
-  right: 8%;
-  animation-delay: 1.5s;
-}
-
-@keyframes sparkleTwinkle {
-  0% { transform: scale(0.8) rotate(0deg); opacity: 0.4; }
-  100% { transform: scale(1.2) rotate(15deg); opacity: 0.9; }
-}
-
 /* Tag Pill */
 .hero-tag-pill {
   display: inline-flex;
@@ -245,54 +240,113 @@
   letter-spacing: 1px;
 }
 
-/* Giant Headline */
+/* Giant Headline: two lines, the second in brand orange with a drawn-in stroke */
 .hero-giant-heading {
-  font-size: 68px;
+  margin: 28px 0 0;
+  font-size: clamp(36px, 7vw, 80px);
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   color: #152232;
-  letter-spacing: -1.2px;
-  margin-bottom: 18px;
+}
+
+.hero-line {
+  display: block;
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .heading-highlight-word {
-  position: relative;
-  display: inline-block;
   color: #de7a40;
+  animation-delay: 0.12s;
 }
 
-.wavy-underline-svg {
+.hero-underlined {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-underline-svg {
   position: absolute;
-  left: 0;
-  bottom: -16px;
-  width: 100%;
-  height: 20px;
+  left: 2%;
+  bottom: -0.16em;
+  width: 96%;
+  height: 0.22em;
   overflow: visible;
 }
 
+.hero-underline-svg path {
+  stroke: #de7a40;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.55;
+  animation: heroDraw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.6s forwards;
+}
+
 .hero-lead-text {
-  font-size: 18px;
-  font-weight: 600;
+  max-width: 30em;
+  margin: 34px auto 0;
+  font-size: clamp(16px, 1.6vw, 19px);
+  font-weight: 500;
+  line-height: 1.55;
   color: #475569;
-  margin-top: 24px;
-  margin-bottom: 8px;
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
 }
 
-.hero-quote-text {
-  font-size: 14.5px;
-  font-style: italic;
-  color: #8c7e77;
-  margin-bottom: 30px;
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
-/* Hero Action Buttons */
+@keyframes heroDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-line,
+  .hero-lead-text,
+  .hero-buttons-row,
+  .hero-underline-svg path {
+    animation: none;
+  }
+  .hero-underline-svg path {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Hero Action Buttons: one strong primary, one quiet text link */
 .hero-buttons-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-bottom: 50px;
+  gap: 22px;
+  margin: 32px 0 56px;
   flex-wrap: wrap;
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.36s both;
+}
+
+.hero-btn-text-link {
+  padding: 8px 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #152232;
+  background: none;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-btn-text-link:hover {
+  color: #de7a40;
+  border-bottom-color: currentColor;
+}
+
+.hero-btn-text-link:focus-visible,
+.hero-btn-dark-pill:focus-visible {
+  outline: 2px solid #de7a40;
+  outline-offset: 3px;
 }
 
 .hero-btn-dark-pill {
@@ -315,28 +369,6 @@
   background-color: #0c1520;
   transform: translateY(-2px);
   box-shadow: 0 8px 22px rgba(21, 34, 50, 0.35);
-}
-
-.hero-btn-white-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background-color: #ffffff;
-  color: #1e293b;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 12px 24px;
-  border-radius: 9999px;
-  border: 1px solid #e2d8cd;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.hero-btn-white-pill:hover {
-  background-color: #fdfcfb;
-  border-color: #de7a40;
-  color: #de7a40;
 }
 
 /* --------------------------------------------------------------------------
@@ -1665,25 +1697,27 @@
 }
 
 .persona-tag-pill {
-  display: inline-block;
-  align-self: flex-start;
-  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  font-size: 15px;
   font-weight: 800;
-  padding: 4px 12px;
+  letter-spacing: 0.01em;
+  padding: 9px 22px;
   border-radius: 9999px;
-  margin-bottom: 20px;
+  margin-bottom: 26px;
 }
 
 .student-pill {
-  background-color: #fef3e2;
-  color: #c2672d;
-  border: 1px solid #f9dec5;
+  background-color: #de7a40;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(222, 122, 64, 0.55);
 }
 
 .educator-pill {
-  background-color: #213248;
-  color: #f59e0b;
-  border: 1px solid #334a68;
+  background-color: #f59e0b;
+  color: #152232;
+  box-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.5);
 }
 
 .persona-quote {
@@ -2182,27 +2216,8 @@
   margin-bottom: 16px;
 }
 
-.footer-k-badge {
-  width: 28px;
-  height: 28px;
-  background-color: #e67e22;
-  color: #ffffff;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
-}
-
 .footer-brand-title {
   font-size: 19px;
-  color: #ffffff;
-  font-weight: 800;
-}
-
-.brand-orange {
-  color: #e67e22;
 }
 
 .footer-brand-mission {
@@ -2294,9 +2309,6 @@
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
 @media (max-width: 1080px) {
-  .hero-giant-heading {
-    font-size: 52px;
-  }
   .problem-cards-row {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2309,9 +2321,6 @@
 }
 
 @media (max-width: 860px) {
-  .hero-giant-heading {
-    font-size: 44px;
-  }
   .kasalig-nav-cluster {
     display: none;
   }
@@ -2375,9 +2384,6 @@
 }
 
 @media (max-width: 640px) {
-  .hero-giant-heading {
-    font-size: 34px;
-  }
   .problem-quote-heading,
   .feedback-main-title,
   .cycle-headline,

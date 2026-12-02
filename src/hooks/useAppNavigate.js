@@ -12,7 +12,7 @@ const PAGE_PATHS = {
   'get-started': '/register',
   'forgot-password': '/forgot-password',
   dashboard: '/dashboard',
-  'edit-account': '/account/edit',
+  'edit-account': '/dashboard/profile',
 };
 
 export default function useAppNavigate() {

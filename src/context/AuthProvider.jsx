@@ -4,7 +4,8 @@ import { ApiError, AUTH_ENDPOINTS, postJson, requestJson } from '../services/aut
 
 // The session is { token, expiresAt, user }. The token is the JWT from login: it is sent as
 // "Authorization: Bearer <token>" and is what tells the backend who is calling. user is the public
-// profile ({ id, role, fullName, email, program }). No password is ever stored here.
+// profile ({ id, role, fullName, email, program, avatar }). No password is ever stored here.
+// avatar is the profile photo as a small data URL (about 20–40 KB), or null.
 // Kept in localStorage so a page refresh does not log the user out.
 const SESSION_KEY = 'kb_session';
 
@@ -13,12 +14,14 @@ const SESSION_KEY = 'kb_session';
 const LEGACY_KEYS = ['kb_mock_users', 'kb_mock_session', 'kb_session_user'];
 
 // Only these fields are kept, whatever else a response carries.
-const toSessionUser = ({ id, role, fullName, email, program }) => ({
+const toSessionUser = ({ id, role, fullName, email, program, avatar }) => ({
   id,
   role,
   fullName,
   email,
   program: program ?? null,
+  // Only an image data URL is ever used as an <img> source.
+  avatar: typeof avatar === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(avatar) ? avatar : null,
 });
 
 const ROLES = ['student', 'teacher', 'admin'];
@@ -220,6 +223,31 @@ export default function AuthProvider({ children }) {
     }
   };
 
+  /**
+   * updateAvatar(dataUrl | null) -> { ok: true, user } | { ok: false, error }
+   * Sets (or, with null, removes) the signed-in user's profile photo. Works for every role.
+   */
+  const updateAvatar = async (avatar) => {
+    const user = session?.user;
+    if (!user) return { ok: false, error: 'Please log in again.' };
+    if (isPreview(session.token)) {
+      const nextUser = toSessionUser({ ...user, avatar });
+      saveSession({ ...session, user: nextUser });
+      return { ok: true, user: nextUser };
+    }
+    try {
+      const saved = await authRequest('PUT', AUTH_ENDPOINTS.avatar, { avatar: avatar ?? null });
+      const nextUser = toSessionUser({ ...user, avatar: saved?.avatar ?? null });
+      saveSession({ ...session, user: nextUser });
+      return { ok: true, user: nextUser };
+    } catch (err) {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        return { ok: false, error: err.message };
+      }
+      throw err;
+    }
+  };
+
   /** Development only: sign in as a sample student, teacher or admin without the backend. */
   const startPreview = useCallback(
     (role) => {
@@ -251,6 +279,7 @@ export default function AuthProvider({ children }) {
     logout,
     register,
     updateUser,
+    updateAvatar,
     // For future features: authRequest('GET', '/api/course/getCourses') sends the token for you.
     authRequest,
   };

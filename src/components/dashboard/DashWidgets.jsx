@@ -6,7 +6,14 @@ import { masteryLevel } from '../../lib/engine';
 const AVATAR_COLORS = ['#de7a40', '#8b5cf6', '#10b981', '#e5604d', '#f59e0b', '#0ea5e9'];
 
 /** Initials in a coloured circle. The colour is stable for the same name. */
-export function Avatar({ name = '', size = 44 }) {
+export function Avatar({ name = '', size = 44, src = null }) {
+  if (src) {
+    return (
+      <span className="kd-avatar is-photo" style={{ width: size, height: size }} aria-hidden="true">
+        <img src={src} alt="" draggable="false" />
+      </span>
+    );
+  }
   const initials = name
     .split(/\s+/)
     .filter(Boolean)

@@ -139,11 +139,6 @@ export const XIcon = (p) => (
   </Svg>
 );
 
-/** The Kasalig bAI "KB" mark (public/logo.png). `size` is its height. */
-export const LogoMark = ({ size = 40 }) => (
-  <img src="/logo.png" alt="" height={size} style={{ height: size, width: 'auto', display: 'block' }} />
-);
-
 /** A small capybara face: the tutor's avatar. */
 export const CapyFace = ({ size = 40 }) => (
   <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
