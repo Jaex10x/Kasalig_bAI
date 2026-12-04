@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthContext } from './AuthContext';
-import { ApiError, AUTH_ENDPOINTS, postJson, requestJson } from '../services/authApi';
+import { ApiError, AUTH_ENDPOINTS, postJson, requestBlob, requestJson } from '../services/authApi';
 
 // The session is { token, expiresAt, user }. The token is the JWT from login: it is sent as
 // "Authorization: Bearer <token>" and is what tells the backend who is calling. user is the public
@@ -84,6 +84,19 @@ export default function AuthProvider({ children }) {
     async (method, path, body) => {
       try {
         return await requestJson(method, path, { body, token: savedToken });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) logout();
+        throw err;
+      }
+    },
+    [savedToken, logout]
+  );
+
+  /** Downloads a file as the signed-in user (e.g. a PDF from the resource library), as a Blob. */
+  const authBlob = useCallback(
+    async (path) => {
+      try {
+        return await requestBlob(path, { token: savedToken });
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) logout();
         throw err;
@@ -282,6 +295,7 @@ export default function AuthProvider({ children }) {
     updateAvatar,
     // For future features: authRequest('GET', '/api/course/getCourses') sends the token for you.
     authRequest,
+    authBlob,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -102,6 +102,9 @@ function setSyncError(message) {
   syncErrorListeners.forEach((fn) => fn());
 }
 
+/** Shows a message in the dashboard's error toast (e.g. a PDF that could not be opened). */
+export const reportError = (message) => setSyncError(message);
+
 /** The last save that failed (null when none): { message }. Dismiss with clearSyncError(). */
 export function useSyncError() {
   const subscribe = useCallback((fn) => {
@@ -194,10 +197,21 @@ function useSession() {
 
 /* --- Student --------------------------------------------------------------- */
 
-const STUDENT_DEFAULT = { attempts: [], practice: {}, practiceTotal: 0, activity: [], lang: 'en', recDone: {}, seenChangesOf: null, aiInsights: {} };
+const STUDENT_DEFAULT = { attempts: [], practice: {}, practiceTotal: 0, activity: [], lang: 'en', recDone: {}, seenChangesOf: null, aiInsights: {}, aiGuides: {} };
 
 /** How many AI gap explanations to keep (newest first); older results fall back to the rule text. */
 const AI_INSIGHTS_KEPT = 20;
+/** How many AI study guides to keep (newest first); they are longer, so fewer. */
+const AI_GUIDES_KEPT = 12;
+
+/** Adds one entry to a { key: { at, ... } } cache, keeping only the newest `max`. */
+const keepNewest = (cache, key, value, max) => {
+  const kept = Object.entries(cache ?? {})
+    .filter(([k]) => k !== key)
+    .sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0))
+    .slice(0, max - 1);
+  return Object.fromEntries([[key, value], ...kept]);
+};
 
 /** The part of the student document that is saved as "state" (attempts are saved one by one). */
 const stateOf = (doc) => {
@@ -241,13 +255,9 @@ export function useStudentData() {
       markChangesSeen: (attemptId) => edit((d) => ({ ...d, seenChangesOf: attemptId })),
       // Kasalig AI's explanation of one result's gaps, saved so it is only asked for once.
       saveAiInsight: (cacheKey, insight) =>
-        edit((d) => {
-          const kept = Object.entries(d.aiInsights ?? {})
-            .filter(([k]) => k !== cacheKey)
-            .sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0))
-            .slice(0, AI_INSIGHTS_KEPT - 1);
-          return { ...d, aiInsights: Object.fromEntries([[cacheKey, insight], ...kept]) };
-        }),
+        edit((d) => ({ ...d, aiInsights: keepNewest(d.aiInsights, cacheKey, insight, AI_INSIGHTS_KEPT) })),
+      // Kasalig AI's study guide for one topic of one result, saved so it is only written once.
+      saveAiGuide: (cacheKey, guide) => edit((d) => ({ ...d, aiGuides: keepNewest(d.aiGuides, cacheKey, guide, AI_GUIDES_KEPT) })),
       markLessonRead: (topicId, gapKey) =>
         edit((d) => ({
           ...d,
@@ -315,6 +325,30 @@ export function useClassData() {
       addResource: (res) => {
         const saved = { ...res, id: newId('res'), addedAt: Date.now() };
         change(key, (d) => ({ ...d, resources: [...d.resources, saved] }), save('resources', saved.id, saved));
+      },
+      /**
+       * Uploads a PDF to the resource library. Not optimistic: the server reads the file first
+       * (that can take a few seconds), then it appears in the list. Resolves to the new resource;
+       * rejects with the server's message (e.g. not a PDF, too large).
+       */
+      uploadResource: async (file, { title, topicId, competencyId = '', note = '' }) => {
+        if (isPreview) {
+          throw new Error('Uploading PDFs needs the Kasalig bAI server, so it is off in preview mode. Paste a link instead.');
+        }
+        const form = new FormData();
+        form.append('file', file);
+        form.append('title', title);
+        form.append('topicId', topicId);
+        form.append('competencyId', competencyId);
+        form.append('note', note);
+        const saved = await api.uploadResource(form);
+        const entry = getEntry(key);
+        if (entry.status === 'ready') {
+          // Counts as a local change, so a refresh that was already on its way does not hide it.
+          versions.set(key, versionOf(key) + 1);
+          setEntry(key, { value: { ...entry.value, resources: [...entry.value.resources.filter((r) => r.id !== saved.id), saved] } });
+        }
+        return saved;
       },
       deleteResource: (id) => change(key, (d) => ({ ...d, resources: d.resources.filter((r) => r.id !== id) }), remove('resources', id)),
       setTaught: (competencyId, taught) =>

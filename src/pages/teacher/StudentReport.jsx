@@ -8,6 +8,7 @@ import { formatDate } from '../../hooks/dashboardHooks';
 import { useClassData, useClassRoster } from '../../store/learningStore';
 import { Avatar, Bar, EmptyState, LevelChip } from '../../components/dashboard/DashWidgets';
 import { BackIcon, PrintIcon, TrashIcon } from '../../components/dashboard/DashIcons';
+import NotFound from '../shared/NotFound';
 
 const ACTIONS = ['One-on-one tutoring', 'Remedial worksheet', 'Peer tutoring', 'Parent conference', 'Assigned learning path', 'Other'];
 const STATUSES = {
@@ -89,17 +90,29 @@ export default function StudentReport() {
   const { studentId } = useParams();
   const { user } = useAuth();
   const { interventions, resources, addIntervention, updateIntervention, deleteIntervention, setStanding } = useClassData();
-  const { students } = useClassRoster();
+  const { students, loading: rosterLoading } = useClassRoster();
   const [form, setForm] = useState(() => ({ ...EMPTY_NOTE, date: today() }));
   const [error, setError] = useState('');
   const [preparedOn] = useState(() => Date.now());
 
   const student = students.find((s) => String(s.id) === studentId);
   if (!student) {
+    // Wait for the roster before deciding the student does not exist.
+    if (rosterLoading) {
+      return (
+        <section className="kd-stage kd-page" aria-busy="true">
+          <EmptyState icon="⏳" title="Loading student…" />
+        </section>
+      );
+    }
     return (
-      <section className="kd-stage kd-page">
-        <EmptyState icon="🔎" title="Student not found" action={<Link to="/dashboard/students" className="kd-btn kd-btn-dark">Back to roster</Link>} />
-      </section>
+      <NotFound
+        inDashboard
+        title="Student not found"
+        message="There is no student in your classes at this address. The link may be mistyped, or the student may have left the class."
+        backTo="/dashboard/students"
+        backLabel="Back to roster"
+      />
     );
   }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { subjectById } from '../../data/curriculum';
 import { CHECK_SIZE } from '../../lib/engine';
 import TopicArt from './TopicArt';
+import useOpenResource, { isUploaded } from '../../hooks/useOpenResource';
 
 // Cover colour per course: a warm palette (burnt orange, brick red, dark ochre).
 // Each keeps white text at 6.7:1 or better.
@@ -32,7 +33,7 @@ function cardFor(rec, { status, quizzes, diagnostics }) {
 
   switch (rec.kind) {
     case 'notes':
-      return { ...base, label: 'Notes', time: 'Study notes', cta: 'Read notes' };
+      return { ...base, label: 'Study guide', time: 'Guide + notes', cta: 'Open guide' };
     case 'lesson':
       return { ...base, label: 'Lesson', time: 'Short read', cta: 'Start lesson' };
     case 'practice':
@@ -45,7 +46,7 @@ function cardFor(rec, { status, quizzes, diagnostics }) {
         title: rec.title,
         label: rec.fromTeacher ? 'From your teacher' : rec.meta?.split(' · ')[0] ?? 'Material',
         time: rec.meta?.split(' · ')[1] ?? 'Study material',
-        cta: rec.url ? 'Open' : 'I studied this',
+        cta: rec.resource?.file ? 'Open PDF' : rec.url ? 'Open' : 'I studied this',
       };
     case 'tutor':
       return { ...base, label: 'Ask Kasalig', time: 'Chat', cta: 'Start chat' };
@@ -63,11 +64,27 @@ function cardFor(rec, { status, quizzes, diagnostics }) {
 }
 
 function UpNextCard({ rec, rank, card, onDone }) {
+  const { open, opening } = useOpenResource();
   const cover = COVERS[card.course] ?? COVER_FALLBACK;
   const meta = [card.course, card.time].filter(Boolean).join(' · ');
 
   let action;
-  if (rec.kind === 'resource' && rec.url) {
+  if (rec.kind === 'resource' && isUploaded(rec.resource)) {
+    action = (
+      <button
+        type="button"
+        className="kd-upnext-btn"
+        disabled={opening === rec.resource.id}
+        onClick={() => {
+          open(rec.resource);
+          onDone?.(rec.key);
+        }}
+      >
+        {opening === rec.resource.id ? 'Opening…' : card.cta}
+        <span className="kd-sr-only"> {rec.title} (opens in a new tab)</span>
+      </button>
+    );
+  } else if (rec.kind === 'resource' && rec.url) {
     action = (
       <a href={rec.url} target="_blank" rel="noopener noreferrer" className="kd-upnext-btn" onClick={() => onDone?.(rec.key)}>
         {card.cta}

@@ -896,5 +896,65 @@ enrollments(student_id, course_code)
   },
 };
 
+/**
+ * GeeksforGeeks articles for the topics that have no notes yet (the math refreshers). Topics with
+ * notes use their notes' furtherReading. Found December 2026.
+ */
+const GFG_ARTICLES = {
+  linear: [{ title: 'Linear Equations in One Variable', url: 'https://www.geeksforgeeks.org/maths/linear-equations-in-one-variable/' }],
+  factoring: [{ title: 'Factoring Polynomials', url: 'https://www.geeksforgeeks.org/maths/factoring-polynomials/' }],
+  quadratic: [{ title: 'Quadratic Equations', url: 'https://www.geeksforgeeks.org/maths/quadratic-equations/' }],
+  roots: [
+    { title: 'Nature of Roots of Quadratic Equations', url: 'https://www.geeksforgeeks.org/maths/nature-of-roots/' },
+    { title: 'Discriminant Formula in Quadratic Equations', url: 'https://www.geeksforgeeks.org/maths/discriminant-formula-in-quadratic-equations/' },
+  ],
+  exponents: [
+    { title: 'Laws of Exponents', url: 'https://www.geeksforgeeks.org/maths/laws-of-exponents/' },
+    { title: 'Negative Exponents', url: 'https://www.geeksforgeeks.org/maths/negative-exponents/' },
+  ],
+  radicals: [
+    { title: 'Simplifying Radical Expressions', url: 'https://www.geeksforgeeks.org/maths/radical-equations/' },
+    { title: 'Adding and Subtracting Radicals', url: 'https://www.geeksforgeeks.org/maths/adding-subtracting-radicals/' },
+  ],
+};
+
+/** The GeeksforGeeks articles a topic's study guide is built from: [{ title, url }]. */
+export const gfgArticlesFor = (topicId) => NOTES[topicId]?.furtherReading ?? GFG_ARTICLES[topicId] ?? [];
+
 export const notesFor = (topicId) => NOTES[topicId] ?? null;
 export const hasNotes = (topicId) => Boolean(NOTES[topicId]);
+
+/** The anchor id of a note section heading. */
+export const noteSlug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** One block of a note as plain text (for the AI's sources). */
+function blockText(b) {
+  switch (b.type) {
+    case 'code':
+      return `\`\`\`${b.lang}\n${b.text}\n\`\`\``;
+    case 'list':
+      return b.items.map((i) => `- ${i}`).join('\n');
+    case 'table':
+      return [b.head, ...b.rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
+    case 'tip':
+      return `Tip: ${b.text}`;
+    default:
+      return b.text ?? '';
+  }
+}
+
+/**
+ * The sources a study guide is built from: the topic's notes as plain text, titled after the
+ * GeeksforGeeks article they follow. Empty when the topic has no notes.
+ */
+export function noteSources(topicId, topicName) {
+  const note = NOTES[topicId];
+  if (!note) return [];
+  const article = note.furtherReading?.map((r) => r.title).join('; ');
+  const text = [
+    note.intro,
+    ...note.sections.map((s) => `## ${s.heading}\n${s.blocks.map(blockText).join('\n\n')}`),
+    `## Common mistakes\n${note.mistakes.map((m) => `- ${m}`).join('\n')}`,
+  ].join('\n\n');
+  return [{ title: `${topicName} notes${article ? ` (GeeksforGeeks: ${article})` : ''}`, text }];
+}

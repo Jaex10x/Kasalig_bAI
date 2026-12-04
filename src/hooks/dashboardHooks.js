@@ -13,6 +13,7 @@ import {
 import { useClassData, useStudentData } from '../store/learningStore';
 import { TOPICS, diagnosticsForCourseCodes, topicsForCourseCodes } from '../data/curriculum';
 import { attemptInCourses } from '../lib/courseScope';
+import { aiMaterialPicks } from './useGapInsights';
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,9 +92,12 @@ export function useStudentProgress() {
   }, [courseCodes, derived.status]);
 
   // Recommendations: ranked next steps with a reason each, rebuilt after every result.
+  // Kasalig AI's pick of the teacher's material for each gap (it read the uploaded PDFs).
+  const aiPicks = useMemo(() => aiMaterialPicks(student.aiInsights), [student.aiInsights]);
   const recs = useMemo(
-    () => recommendations({ attempts, path: derived.path, quizzes, done: recDone ?? {}, diagnostics, enrolled: myCourses.length }),
-    [attempts, derived.path, quizzes, recDone, diagnostics, myCourses.length]
+    () =>
+      recommendations({ attempts, path: derived.path, quizzes, done: recDone ?? {}, diagnostics, enrolled: myCourses.length, aiPicks }),
+    [attempts, derived.path, quizzes, recDone, diagnostics, myCourses.length, aiPicks]
   );
   const changes = useMemo(() => pathChanges(attempts), [attempts]);
 
