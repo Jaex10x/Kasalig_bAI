@@ -5,10 +5,11 @@ import { GAP_TYPES, competencyById, topicById } from '../../data/curriculum';
 import { CHECK_PASS, gapNextStep, gapSummary, gapTypeForScore, masteryLevel, severityFor } from '../../lib/engine';
 import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
 import useGapInsights, { missedIn } from '../../hooks/useGapInsights';
-import { hasNotes } from '../../data/notes';
 import { Bar, EmptyState, GapTypeChip, LevelChip, MasteryRing, SeverityChip } from '../../components/dashboard/DashWidgets';
-import { ArrowIcon, ChatIcon, CheckIcon, XIcon } from '../../components/dashboard/DashIcons';
+import { ArrowIcon, ChatIcon, CheckIcon, SparkleIcon, XIcon } from '../../components/dashboard/DashIcons';
+import useOpenResource, { canOpen, isUploaded, resourceMeta } from '../../hooks/useOpenResource';
 import { ChangesPanel, RecCard } from '../../components/dashboard/Recommendations';
+import NotFound from '../shared/NotFound';
 
 const SUMMARY = {
   mastered: 'Strong work. Only a few rough edges to polish.',
@@ -21,7 +22,8 @@ export default function RecommendationHub() {
   const { attemptId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { student, recs, changes, attempts } = useStudentProgress();
+  const { student, recs, changes, attempts, classData } = useStudentProgress();
+  const { open, opening } = useOpenResource();
   const fireworksRef = useRef(null);
   const heroRef = useRef(null);
 
@@ -40,6 +42,19 @@ export default function RecommendationHub() {
     }, 350);
     return () => clearTimeout(timer);
   }, [celebrate, location.state, location.pathname, navigate]);
+
+  // A report id in the URL that this student does not have, e.g. /dashboard/results/asdasd.
+  if (attemptId && !attempt) {
+    return (
+      <NotFound
+        inDashboard
+        title="Gap report not found"
+        message="There is no gap report at this address. It may belong to another account, or the link may be mistyped."
+        backTo="/dashboard/results"
+        backLabel="Open my latest report"
+      />
+    );
+  }
 
   if (!attempt) {
     return (
@@ -79,7 +94,12 @@ export default function RecommendationHub() {
           <h1 className="kd-hero-title">{headline}</h1>
           <p className="kd-hero-text">{line}</p>
           <div className="kd-hero-actions">
-            <Link to="/dashboard/path" className="kd-btn kd-btn-accent">
+            {isCheck && !attempt.passed && (
+              <Link to={`/dashboard/guide/${attempt.topicId}?attempt=${attempt.id}`} className="kd-btn kd-btn-accent">
+                Open my study guide <ArrowIcon size={18} />
+              </Link>
+            )}
+            <Link to="/dashboard/path" className={`kd-btn ${isCheck && !attempt.passed ? 'kd-btn-ghost' : 'kd-btn-accent'}`}>
               Open my learning path <ArrowIcon size={18} />
             </Link>
           </div>
@@ -117,18 +137,18 @@ export default function RecommendationHub() {
               <h2>Where you need help</h2>
               <p>
                 {attempt.gaps.length
-                  ? 'The topics you missed, the questions you got wrong, and what to do next.'
+                  ? 'The topics you missed, the questions you got wrong, and a study guide for each one.'
                   : 'No gaps in this quiz: every topic is at 80% or higher.'}
               </p>
               {ai.status === 'loading' && (
                 <p className="kd-ai-note" aria-live="polite">
-                  <span className="kd-ai-dot" aria-hidden="true" /> Kasalig AI is reading your answers…
+                  <span className="kd-ai-dot" aria-hidden="true" /> Analyzing your answers…
                 </p>
               )}
-              {ai.status === 'ready' && <p className="kd-ai-note">✨ Explained by Kasalig AI, based on your answers.</p>}
+              {ai.status === 'ready' && <p className="kd-ai-note">Analysis based on your answers and your teacher&rsquo;s materials · Kasalig AI</p>}
               {ai.status === 'error' && (
                 <p className="kd-ai-note is-off">
-                  Showing the standard explanation. {ai.error}{' '}
+                  Showing the standard analysis. {ai.error}{' '}
                   <button type="button" className="kd-link-btn kd-small" onClick={ai.retry}>
                     Try again
                   </button>
@@ -148,60 +168,113 @@ export default function RecommendationHub() {
                 const severity = severityFor(g.pct, type);
                 const pre = (g.prereqs ?? []).map((id) => topicById(id)?.name).filter(Boolean);
                 const missed = missedIn(attempt, g.topicId);
+                // The teacher's material (e.g. an uploaded PDF) Kasalig AI matched to these mistakes.
+                const material = insight?.materialId ? classData.resources.find((r) => r.id === insight.materialId) : null;
                 return (
-                  <section key={g.topicId} className="kd-gap-card" style={{ '--c': topic.color, '--t': topic.tint }}>
-                    <header>
-                      <h3>{topic.name}</h3>
+                  <section key={g.topicId} className={`kd-gap-card is-${severity}`}>
+                    <div className="kd-gap-side">
+                      <header className="kd-gap-head">
+                        <h3>{topic.name}</h3>
+                        <div className="kd-chip-row">
+                          <GapTypeChip type={type} />
+                          <SeverityChip severity={severity} />
+                        </div>
+                      </header>
+
                       {score && (
-                        <span className="kd-gap-score">
-                          <b>{score.correct}</b> of {score.total} right
-                        </span>
+                        <div className="kd-gap-meter">
+                          <p>
+                            <b>{score.correct}</b>
+                            <span>/ {score.total}</span>
+                            <small>correct · {g.pct}%</small>
+                          </p>
+                          <span className="kd-gap-bar" aria-hidden="true">
+                            <span style={{ width: `${Math.max(g.pct, 2)}%` }} />
+                          </span>
+                        </div>
                       )}
-                    </header>
-                    <div className="kd-chip-row">
-                      <GapTypeChip type={type} />
-                      <SeverityChip severity={severity} />
+
+                      <div className="kd-gap-sec">
+                        <h4>Diagnosis</h4>
+                        <p>{insight?.explanation ?? gapSummary(type, topic.name, pre)}</p>
+                      </div>
+                      <div className="kd-gap-sec is-action">
+                        <h4>Recommended action</h4>
+                        <p>{insight?.nextStep ?? gapNextStep(type, topic.name, pre)}</p>
+                      </div>
+                      {material && canOpen(material) && (
+                        <div className="kd-gap-sec is-material">
+                          <h4>
+                            Recommended material
+                            <span className="kd-chip kd-chip-ai">
+                              <SparkleIcon size={12} /> Picked by Kasalig AI
+                            </span>
+                          </h4>
+                          <p className="kd-gap-material-title">
+                            <b>{material.title}</b>
+                            <small>{resourceMeta(material)} · from your teacher</small>
+                          </p>
+                          <p>{insight.materialReason}</p>
+                          <button
+                            type="button"
+                            className="kd-btn kd-btn-accent kd-btn-sm"
+                            onClick={() => open(material)}
+                            disabled={opening === material.id}
+                          >
+                            {opening === material.id ? 'Opening…' : isUploaded(material) ? 'Open PDF' : 'Open'} <ArrowIcon size={15} />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="kd-gap-actions">
+                        <Link to={`/dashboard/guide/${g.topicId}?attempt=${attempt.id}`} className="kd-btn kd-btn-dark kd-btn-sm">
+                          Open study guide
+                        </Link>
+                        <Link to={`/dashboard/practice/${g.topicId}`} className="kd-btn kd-btn-ghost kd-btn-sm">
+                          Practice this
+                        </Link>
+                        <button
+                          type="button"
+                          className="kd-btn kd-btn-soft kd-btn-sm"
+                          onClick={() => navigate('/dashboard/tutor', { state: { topicId: g.topicId } })}
+                        >
+                          <ChatIcon size={16} /> Ask Kasalig
+                        </button>
+                      </div>
                     </div>
-                    <p className="kd-gap-summary">{insight?.explanation ?? gapSummary(type, topic.name, pre)}</p>
 
                     {missed.length > 0 && (
-                      <>
-                        <h4>Questions you missed</h4>
-                        <ul className="kd-gap-misses">
+                      <div className="kd-gap-main">
+                        <h4>
+                          Error analysis <span>{missed.length} question{missed.length === 1 ? '' : 's'}</span>
+                        </h4>
+                        <ol className="kd-gap-errors">
                           {missed.map((m, i) => (
                             <li key={`${m.questionId}-${i}`}>
-                              <p className="kd-gap-miss-q">{m.prompt}</p>
-                              <p className="kd-gap-miss-a">
-                                <span className="is-wrong">You: {m.response}</span>
-                                <span className="is-right">Answer: {m.correctAnswer}</span>
-                              </p>
-                              {insight?.mistakes?.[i] && <p className="kd-gap-miss-why">{insight.mistakes[i]}</p>}
+                              <span className="kd-gap-err-num" aria-hidden="true">{i + 1}</span>
+                              <div className="kd-gap-err-body">
+                                <p className="kd-gap-err-q">{m.prompt}</p>
+                                <dl className="kd-gap-err-ans">
+                                  <div className="is-wrong">
+                                    <dt>Your answer</dt>
+                                    <dd>{m.response || 'No answer'}</dd>
+                                  </div>
+                                  <div className="is-right">
+                                    <dt>Correct answer</dt>
+                                    <dd>{m.correctAnswer}</dd>
+                                  </div>
+                                </dl>
+                                {insight?.mistakes?.[i] && (
+                                  <p className="kd-gap-err-why">
+                                    <b>Likely cause:</b> {insight.mistakes[i]}
+                                  </p>
+                                )}
+                              </div>
                             </li>
                           ))}
-                        </ul>
-                      </>
+                        </ol>
+                      </div>
                     )}
-
-                    <p className="kd-gap-next">
-                      <b>What to do next:</b> {insight?.nextStep ?? gapNextStep(type, topic.name, pre)}
-                    </p>
-                    <div className="kd-gap-actions">
-                      <Link to={`/dashboard/practice/${g.topicId}`} className="kd-btn kd-btn-dark kd-btn-sm">
-                        Practice this
-                      </Link>
-                      {hasNotes(g.topicId) && (
-                        <Link to={`/dashboard/notes/${g.topicId}`} className="kd-btn kd-btn-ghost kd-btn-sm">
-                          📘 Read notes
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        className="kd-btn kd-btn-soft kd-btn-sm"
-                        onClick={() => navigate('/dashboard/tutor', { state: { topicId: g.topicId } })}
-                      >
-                        <ChatIcon size={16} /> Ask Kasalig
-                      </button>
-                    </div>
                   </section>
                 );
               })}

@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom';
 import { SEVERITIES } from '../../data/curriculum';
 import { formatDate } from '../../hooks/dashboardHooks';
 import { GapTypeChip, SeverityChip } from './DashWidgets';
+import useOpenResource, { isUploaded } from '../../hooks/useOpenResource';
 import { ArrowIcon, BookIcon, BulbIcon, ChatIcon, CheckIcon, DocIcon, LinkIcon, PencilIcon, PlayIcon, QuizIcon, SparkleIcon } from './DashIcons';
 
 const KINDS = {
-  notes: { label: 'Study notes', icon: DocIcon, cta: 'Read notes' },
+  notes: { label: 'Study guide', icon: DocIcon, cta: 'Open guide' },
   lesson: { label: 'Short lesson', icon: BookIcon, cta: 'Read it' },
   practice: { label: 'Adaptive practice', icon: PencilIcon, cta: 'Practise' },
   check: { label: 'Mastery check', icon: CheckIcon, cta: 'Take the check' },
@@ -17,13 +18,30 @@ const KINDS = {
 
 /** One recommendation: what to do, why it was picked, and a button to do it. */
 export function RecCard({ rec, rank, onDone, compact = false }) {
+  const { open, opening } = useOpenResource();
   const kind = KINDS[rec.kind];
-  const Icon = rec.kind === 'resource' && rec.url ? LinkIcon : kind.icon;
+  const uploaded = rec.kind === 'resource' && isUploaded(rec.resource);
+  const Icon = uploaded ? DocIcon : rec.kind === 'resource' && rec.url ? LinkIcon : kind.icon;
   const style = rec.topic ? { '--c': rec.topic.color, '--t': rec.topic.tint } : undefined;
   const canDismiss = rec.kind === 'resource' || rec.kind === 'tutor';
 
   let action;
-  if (rec.kind === 'resource' && rec.url) {
+  if (uploaded) {
+    const busy = opening === rec.resource.id;
+    action = (
+      <button
+        type="button"
+        className="kd-btn kd-btn-dark kd-btn-sm"
+        disabled={busy}
+        onClick={() => {
+          open(rec.resource);
+          onDone?.(rec.key);
+        }}
+      >
+        {busy ? 'Opening…' : 'Open PDF'} <ArrowIcon size={15} />
+      </button>
+    );
+  } else if (rec.kind === 'resource' && rec.url) {
     action = (
       <a href={rec.url} target="_blank" rel="noopener noreferrer" className="kd-btn kd-btn-dark kd-btn-sm" onClick={() => onDone?.(rec.key)}>
         {kind.cta} <ArrowIcon size={15} />
@@ -58,6 +76,11 @@ export function RecCard({ rec, rank, onDone, compact = false }) {
         <div className="kd-rec-top">
           <span className="kd-rec-kind">{kind.label}{rec.meta ? ` · ${rec.meta}` : ''}</span>
           {rec.fromTeacher && <span className="kd-chip kd-chip-ok">From your teacher</span>}
+          {rec.aiPicked && (
+            <span className="kd-chip kd-chip-ai">
+              <SparkleIcon size={12} /> Picked by Kasalig AI
+            </span>
+          )}
           {!compact && rec.severity && <SeverityChip severity={rec.severity} />}
         </div>
         <h3>{rec.title}</h3>

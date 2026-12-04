@@ -4,6 +4,31 @@ import { aiApi } from '../services/aiApi';
 import { topicById } from '../data/curriculum';
 import { gapTypeForScore } from '../lib/engine';
 
+/**
+ * Where an attempt's analysis is cached in the student's state. The version changes whenever
+ * the wording rules change, so older results are explained again in the current style
+ * (v3: also picks the teacher's material, e.g. an uploaded PDF, that fits each gap).
+ */
+const INSIGHT_VERSION = 'v3';
+export const insightKey = (attemptId, lang) => `${attemptId}:${lang}:${INSIGHT_VERSION}`;
+
+/**
+ * The teacher material Kasalig AI matched to each gap, from every saved analysis:
+ * { [attemptId]: { [topicId]: { materialId, reason } } }. For the recommendations.
+ */
+export function aiMaterialPicks(aiInsights) {
+  const picks = {};
+  Object.entries(aiInsights ?? {}).forEach(([key, value]) => {
+    const [attemptId, , version] = key.split(':');
+    if (version !== INSIGHT_VERSION) return;
+    Object.values(value?.topics ?? {}).forEach((t) => {
+      if (!t?.materialId || !t.materialReason) return;
+      picks[attemptId] = { ...(picks[attemptId] ?? {}), [t.topicId]: { materialId: t.materialId, reason: t.materialReason } };
+    });
+  });
+  return picks;
+}
+
 /** The questions of one topic the student missed, in quiz order (the AI's "mistakes" follow it). */
 export const missedIn = (attempt, topicId) => attempt.items.filter((i) => i.topicId === topicId && !i.correct);
 
@@ -43,7 +68,7 @@ export default function useGapInsights(attempt, student) {
   const { authRequest, isPreview } = useAuth();
   const api = useMemo(() => aiApi(authRequest), [authRequest]);
   const lang = student.lang ?? 'en';
-  const cacheKey = attempt ? `${attempt.id}:${lang}` : null;
+  const cacheKey = attempt ? insightKey(attempt.id, lang) : null;
   const cached = cacheKey ? student.aiInsights?.[cacheKey] : null;
   const canAsk = Boolean(attempt && attempt.kind !== 'check' && attempt.gaps?.length && !isPreview && !student.loading);
 

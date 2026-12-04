@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import useAuth from '../../context/useAuth';
 import { COMPETENCIES, DIAGNOSTICS, QUESTION_BANK, SUBJECTS, topicById, topicsOf } from '../../data/curriculum';
 
@@ -7,16 +8,24 @@ import { pctText, topicAverage } from '../../data/classData';
 import { useClassData, useClassRoster } from '../../store/learningStore';
 import { LevelChip, SectionTabs } from '../../components/dashboard/DashWidgets';
 import { TEACHER_TABS } from '../../components/dashboard/teacherTabs';
+import CurriculumFlowchart from '../../components/curriculum/CurriculumFlowchart';
+import { CURRICULUM } from '../../data/bsitCurriculum';
 
 /**
- * Curriculum alignment: every competency (MELC code) with whether it has been
- * taught, how many quiz questions test it, and how well the class has mastered it.
+ * The curriculum map, in two views:
+ *  - Prerequisite map: the BSIT curriculum as a zoomable flowchart, semester by semester,
+ *    with an arrow from each prerequisite to the subject that needs it.
+ *  - Competency alignment: every competency (MELC code) with whether it has been taught,
+ *    how many quiz questions test it, and how well the class has mastered it.
  */
 export default function CurriculumMap() {
   const { user } = useAuth();
-  const { quizzes, taught, setTaught } = useClassData();
+  const { quizzes, taught, setTaught, myCourses } = useClassData();
   const { students } = useClassRoster();
   const canEdit = user.role === 'teacher';
+  const [view, setView] = useState('map');
+  // The subjects this teacher teaches, marked on the map.
+  const mineCodes = useMemo(() => new Set((canEdit ? myCourses ?? [] : []).map((c) => c.subjectCode).filter(Boolean)), [canEdit, myCourses]);
 
   const published = quizzes.filter((q) => q.published);
   const rows = COMPETENCIES.map((c) => {
@@ -39,12 +48,25 @@ export default function CurriculumMap() {
     <section className="kd-stage kd-page">
       <header className="kd-page-head">
         <div>
-          <p className="kd-eyebrow">Curriculum alignment</p>
-          <h1>Competency map (MELCs)</h1>
-          <p>Each topic and question is mapped to a learning competency. See which ones have been taught, tested and mastered.</p>
+          <p className="kd-eyebrow">Curriculum</p>
+          <h1>Curriculum map</h1>
+          <p>
+            {view === 'map'
+              ? `${CURRICULUM.program} (${CURRICULUM.schoolYear}): every subject by year and semester, with its prerequisites.`
+              : 'Each topic and question is mapped to a learning competency. See which ones have been taught, tested and mastered.'}
+          </p>
+        </div>
+        <div className="kd-segment" role="group" aria-label="Curriculum view">
+          <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>Prerequisite map</button>
+          <button type="button" aria-pressed={view === 'competencies'} onClick={() => setView('competencies')}>Competency alignment</button>
         </div>
       </header>
       {canEdit && <SectionTabs tabs={TEACHER_TABS.gaps} label="Gap analytics" />}
+
+      {view === 'map' ? (
+        <CurriculumFlowchart mineCodes={mineCodes} />
+      ) : (
+      <>
 
       <div className="kd-stat-tiles">
         {[
@@ -142,6 +164,8 @@ export default function CurriculumMap() {
         </article>
       ))}
       <p className="kd-muted kd-small">Codes follow the DepEd MELC format; confirm them against the official list for your grade level. Class mastery is the average of every student tested on the topic.</p>
+      </>
+      )}
     </section>
   );
 }

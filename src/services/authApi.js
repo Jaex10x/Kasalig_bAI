@@ -12,6 +12,8 @@ export const AUTH_ENDPOINTS = {
   adminLogin: '/api/admin/login',
   // Needs the login token: who the token belongs to (used to check a saved session on page load).
   me: '/api/auth/me',
+  // Needs the login token: sets or removes the signed-in account's profile photo.
+  avatar: '/api/auth/avatar',
   updateStudent: (id) => `/api/student/updateStudent?studentId=${encodeURIComponent(id)}`,
   updateTeacher: (id) => `/api/teacher/updateTeacher?teacherId=${encodeURIComponent(id)}`,
 };
@@ -43,8 +45,27 @@ async function readErrorMessage(response) {
  * Throws ApiError with a user-friendly message on network or HTTP failure.
  */
 export async function requestJson(method, path, { body, token } = {}) {
+  const response = await send(method, path, { body, token });
+  return response.json().catch(() => null);
+}
+
+/**
+ * Downloads a file (e.g. a PDF from the resource library) with the login token and returns it as
+ * a Blob. Same errors as requestJson.
+ */
+export async function requestBlob(path, { token } = {}) {
+  const response = await send('GET', path, { token });
+  return response.blob();
+}
+
+/**
+ * The shared fetch: a FormData body (a file upload) is sent as multipart, letting the browser set
+ * its boundary; anything else as JSON.
+ */
+async function send(method, path, { body, token } = {}) {
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
@@ -52,7 +73,7 @@ export async function requestJson(method, path, { body, token } = {}) {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(
@@ -68,8 +89,7 @@ export async function requestJson(method, path, { body, token } = {}) {
       response.status
     );
   }
-
-  return response.json().catch(() => null);
+  return response;
 }
 
 /** POST a JSON body. Sign-up and login need no token; pass one for anything else. */

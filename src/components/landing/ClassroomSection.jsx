@@ -17,7 +17,7 @@ export const ClassroomSection = ({ onStudentAction, onTeacherAction }) => {
           {/* Card 1: Students (Light Card) */}
           <div className="classroom-persona-card student-persona-card">
             <div className="persona-tag-pill student-pill">
-              <span>🎓 For Students</span>
+              <span>For Students</span>
             </div>
 
             <blockquote className="persona-quote">
@@ -52,7 +52,7 @@ export const ClassroomSection = ({ onStudentAction, onTeacherAction }) => {
           {/* Card 2: Educators (Dark Navy Card) */}
           <div className="classroom-persona-card educator-persona-card">
             <div className="persona-tag-pill educator-pill">
-              <span>👨‍🏫 For Educators</span>
+              <span>For Educators</span>
             </div>
 
             <blockquote className="persona-quote dark-quote">

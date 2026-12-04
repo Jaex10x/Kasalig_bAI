@@ -3,13 +3,13 @@ import LandingPage from './pages/public/LandingPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import EditAccountPage from './pages/auth/EditAccountPage';
 import PreviewPage from './pages/public/PreviewPage';
 import DashboardPage from './pages/shared/DashboardPage';
 // Student
 import QuizPicker from './pages/student/QuizPicker';
 import StudentCourses from './pages/student/StudentCourses';
 import CourseNotes from './pages/student/CourseNotes';
+import StudyGuide from './pages/student/StudyGuide';
 import QuizScreen from './pages/student/QuizScreen';
 import RecommendationHub from './pages/student/RecommendationHub';
 import LearningPath from './pages/student/LearningPath';
@@ -26,6 +26,8 @@ import QuizBuilder from './pages/teacher/QuizBuilder';
 import QuizEditor from './pages/teacher/QuizEditor';
 import ResourceLibrary from './pages/teacher/ResourceLibrary';
 import CurriculumMap from './pages/shared/CurriculumMap';
+import ProfileSettings from './pages/shared/ProfileSettings';
+import NotFound from './pages/shared/NotFound';
 // Admin
 import ManageClasses from './pages/admin/ManageClasses';
 import ManageSubjects from './pages/admin/ManageSubjects';
@@ -62,11 +64,14 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           {/* Student, teacher or admin home, by role */}
           <Route index element={<DashboardPage />} />
+          {/* Everyone: their own photo and details */}
+          <Route path="profile" element={<ProfileSettings />} />
 
           {/* Student: assess → gap report → learning path → practice → mastery check */}
           <Route path="my-courses" element={student(<StudentCourses />)} />
           <Route path="notes" element={student(<CourseNotes />)} />
           <Route path="notes/:topicId" element={student(<CourseNotes />)} />
+          <Route path="guide/:topicId" element={student(<StudyGuide />)} />
           <Route path="quiz" element={student(<QuizPicker />)} />
           <Route path="quiz/:quizId" element={student(<QuizScreen mode="quiz" />)} />
           <Route path="results" element={student(<RecommendationHub />)} />
@@ -94,13 +99,15 @@ function App() {
           <Route path="classes" element={admin(<ManageClasses />)} />
           <Route path="subjects" element={admin(<ManageSubjects />)} />
           <Route path="teachers" element={admin(<ManageTeachers />)} />
-
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
-        <Route path="/account/edit" element={<EditAccountPage />} />
+        {/* Unknown dashboard address: a full-page 404, without the dashboard frame. */}
+        <Route path="/dashboard/*" element={<NotFound inDashboard />} />
+        {/* The old edit-account page now lives in the dashboard. */}
+        <Route path="/account/edit" element={<Navigate to="/dashboard/profile" replace />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Any other unknown address. */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

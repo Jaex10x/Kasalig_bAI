@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { GAP_TYPES, SEVERITIES, competenciesOf, topicById } from '../../data/curriculum';
 import { courseTopicGroups } from '../../lib/courseScope';
 import { courseLabel } from '../../data/bsitCurriculum';
-import { hasNotes, notesFor } from '../../data/notes';
+import { hasNotes, noteSlug, notesFor } from '../../data/notes';
 import { useStudentProgress } from '../../hooks/dashboardHooks';
 import { EmptyState } from '../../components/dashboard/DashWidgets';
 import { ArrowIcon, BackIcon, ChatIcon } from '../../components/dashboard/DashIcons';
+import { NoteSections } from '../../components/dashboard/NoteBlocks';
+import NotFound from '../shared/NotFound';
 
 /* ---------------------------------------------------------------------------
  * Course notes: tutorial-style study notes for every topic of the student's
@@ -15,87 +17,6 @@ import { ArrowIcon, BackIcon, ChatIcon } from '../../components/dashboard/DashIc
  * common mistakes and a quick self-check, then links to practice, the tutor and
  * further reading.
  * ------------------------------------------------------------------------- */
-
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-/** A code sample with its language and a copy button. */
-function CodeBlock({ lang, text }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <figure className="kd-note-code">
-      <figcaption>
-        <span>{lang === 'text' ? 'Example' : lang.toUpperCase()}</span>
-        {lang !== 'text' && (
-          <button type="button" onClick={copy}>
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        )}
-      </figcaption>
-      <pre>
-        <code>{text}</code>
-      </pre>
-    </figure>
-  );
-}
-
-function Block({ block }) {
-  switch (block.type) {
-    case 'p':
-      return <p>{block.text}</p>;
-    case 'h':
-      return <h3>{block.text}</h3>;
-    case 'code':
-      return <CodeBlock lang={block.lang} text={block.text} />;
-    case 'list':
-      return (
-        <ul>
-          {block.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      );
-    case 'table':
-      return (
-        <div className="kd-table-wrap">
-          <table className="kd-table kd-note-table">
-            <thead>
-              <tr>
-                {block.head.map((cell) => (
-                  <th key={cell} scope="col">{cell}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {block.rows.map((row) => (
-                <tr key={row.join('|')}>
-                  {row.map((cell, i) => (
-                    <td key={`${i}-${cell}`}>{cell}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      );
-    case 'tip':
-      return (
-        <p className="kd-note-tip">
-          <b>Tip</b> {block.text}
-        </p>
-      );
-    default:
-      return null;
-  }
-}
 
 export default function CourseNotes() {
   const { topicId } = useParams();
@@ -137,9 +58,21 @@ export default function CourseNotes() {
   }
 
   // No topic picked: open the first topic with an open gap, otherwise the first topic.
-  if (!topicId || !hasNotes(topicId)) {
+  if (!topicId) {
     const start = allTopics.find((t) => gapOf(t.id)) ?? allTopics[0];
     return <Navigate to={`/dashboard/notes/${start.id}`} replace />;
+  }
+
+  if (!hasNotes(topicId)) {
+    return (
+      <NotFound
+        inDashboard
+        title="Notes not found"
+        message="There are no notes at this address. Pick a topic from your course notes instead."
+        backTo="/dashboard/notes"
+        backLabel="Open course notes"
+      />
+    );
   }
 
   const topic = topicById(topicId);
@@ -226,7 +159,7 @@ export default function CourseNotes() {
             <ol>
               {note.sections.map((s) => (
                 <li key={s.heading}>
-                  <a href={`#${slug(s.heading)}`}>{s.heading}</a>
+                  <a href={`#${noteSlug(s.heading)}`}>{s.heading}</a>
                 </li>
               ))}
               <li><a href="#mistakes">Common mistakes</a></li>
@@ -234,34 +167,14 @@ export default function CourseNotes() {
             </ol>
           </nav>
 
-          {note.sections.map((s) => (
-            <section key={s.heading} id={slug(s.heading)} className="kd-note-section">
-              <h3 className="kd-note-h">{s.heading}</h3>
-              {s.blocks.map((b, i) => (
-                <Block key={`${s.heading}-${i}`} block={b} />
-              ))}
-            </section>
-          ))}
-
-          <section id="mistakes" className="kd-note-section kd-note-mistakes">
-            <h3 className="kd-note-h">Common mistakes</h3>
-            <ul>
-              {note.mistakes.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          </section>
-
-          <section id="check" className="kd-note-section">
-            <h3 className="kd-note-h">Check yourself</h3>
-            <p>{note.check.question}</p>
-            <details className="kd-note-answer">
-              <summary>Show the answer</summary>
-              <p>{note.check.answer}</p>
-            </details>
-          </section>
+          <NoteSections note={note} />
 
           <div className="kd-note-actions">
+            {gap && (
+              <Link to={`/dashboard/guide/${topicId}?attempt=${gap.attemptId}`} className="kd-btn kd-btn-accent">
+                My study guide
+              </Link>
+            )}
             <Link to={`/dashboard/practice/${topicId}`} className="kd-btn kd-btn-dark">
               Practice this topic
             </Link>

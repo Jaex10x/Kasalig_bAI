@@ -1,56 +1,125 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DIFFICULTY_LABELS, LESSONS, SEVERITIES, TOPICS } from '../../data/curriculum';
+import { DIFFICULTY_LABELS, LESSONS, SEVERITIES, TOPICS, competencyById } from '../../data/curriculum';
+import { insightKey, missedIn } from '../../hooks/useGapInsights';
 import { courseLabel } from '../../data/bsitCurriculum';
-import { hasNotes, notesFor } from '../../data/notes';
+import { hasNotes } from '../../data/notes';
 import { CHECK_PASS, CHECK_SIZE, MASTERY, PRACTICE_GOAL, gapSummary, gapTypeForScore, isOpenGap, severityFor } from '../../lib/engine';
 import { courseTopicGroups } from '../../lib/courseScope';
 import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
 import { EmptyState, GapTypeChip, LangToggle, SeverityChip } from '../../components/dashboard/DashWidgets';
-import { ChangesPanel } from '../../components/dashboard/Recommendations';
 import { CheckIcon } from '../../components/dashboard/DashIcons';
+import useOpenResource, { isUploaded, resourceMeta } from '../../hooks/useOpenResource';
 
 /* ---------------------------------------------------------------------------
- * The personalized learning path, drawn as a vertical trail: for each open gap
- * the student walks Where you start → Check prerequisites → Learn the idea →
- * Practice → Mastery check (which closes the gap). Gaps are ordered so
- * prerequisites come first.
+ * The personalized learning path. Each open gap is drawn as a centered,
+ * top-to-bottom flow of three stages:
+ *
+ *   Gaps → Guide & Notes → Final Practice
+ *
+ * Final Practice holds the practice set and the mastery check that closes the
+ * gap. Gaps are ordered so prerequisites come first.
  * ------------------------------------------------------------------------- */
 
-/* --- One stop on the trail ------------------------------------------------ */
+/* --- One stage of the flow ------------------------------------------------ */
 
-function Station({ emoji, title, status, done, current, action, children }) {
+const STAGE_PILL = { done: 'Done', current: 'Next step', waiting: 'Up next' };
+
+function Stage({ step, emoji, title, state, reached, doneLabel = STAGE_PILL.done, status, children }) {
   return (
-    <li className={`kd-way-stop ${done ? 'is-done' : ''} ${current ? 'is-current' : ''}`}>
-      <span className="kd-way-dot" aria-hidden="true" />
-      <span className="kd-way-icon" aria-hidden="true">
+    <li className={`kd-flow-stage is-${state} ${reached ? 'is-reached' : ''}`}>
+      <span className="kd-flow-badge" aria-hidden="true">
         {emoji}
-        {done && (
-          <span className="kd-way-check">
+        {state === 'done' && (
+          <span className="kd-flow-check">
             <CheckIcon size={12} />
           </span>
         )}
       </span>
-      <div className="kd-way-text">
-        <p className="kd-way-label">
-          {title}
-          {current && <span className="kd-way-here">Next step</span>}
-        </p>
-        <p className="kd-way-status">
-          <span className="kd-sr-only">{done ? 'Done: ' : current ? 'Next step: ' : ''}</span>
-          {status}
-        </p>
-        {children}
-      </div>
-      {action && <div className="kd-way-action">{action}</div>}
+      <p className="kd-flow-step">Step {step}</p>
+      <h3 className="kd-flow-title">{title}</h3>
+      <span className={`kd-flow-pill is-${state}`}>{state === 'done' ? doneLabel : STAGE_PILL[state]}</span>
+      {status && <p className="kd-flow-status">{status}</p>}
+      {children}
     </li>
   );
 }
 
-/* --- One gap, drawn as a trail -------------------------------------------- */
+/* --- One gap, drawn as a centered flow ------------------------------------ */
 
-function PathwayCard({ item, lang, student }) {
+/* --- Step 1: what exactly the student got wrong ---------------------------- */
+
+const MISSES_SHOWN = 3;
+
+/**
+ * The student's own gap, from the quiz that found it: where and when, the score, the skills
+ * (competencies) they missed, and the questions they got wrong. Uses Kasalig AI's explanation
+ * when the gap report has already fetched one.
+ */
+function GapStatement({ topic, attempt, pct, insight }) {
+  if (!attempt) return <p className="kd-flow-status">You scored {pct}% on {topic.name}.</p>;
+
+  const score = attempt.topics?.find((t) => t.id === topic.id);
+  const missed = missedIn(attempt, topic.id);
+  const skills = [...new Set(missed.map((m) => m.competencyId))].map(competencyById).filter(Boolean);
+  const when = formatDate(attempt.takenAt, { day: 'numeric', month: 'short' });
+
+  return (
+    <div className="kd-flow-gap">
+      <p className="kd-flow-gap-from">
+        From <b>{attempt.title ?? 'your quiz'}</b>
+        {when && ` · ${when}`}
+      </p>
+      <p className="kd-flow-gap-score">
+        {score ? (
+          <>
+            <b>{score.correct}</b> of {score.total} right on {topic.name} ({pct}%)
+          </>
+        ) : (
+          `${pct}% on ${topic.name}`
+        )}
+      </p>
+      {insight?.explanation && <p className="kd-flow-gap-ai">{insight.explanation}</p>}
+
+      {skills.length > 0 && (
+        <div className="kd-flow-gap-block">
+          <p className="kd-flow-gap-label">Skill{skills.length === 1 ? '' : 's'} you missed</p>
+          <ul className="kd-flow-gap-skills">
+            {skills.map((c) => (
+              <li key={c.id}>{c.text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {missed.length > 0 && (
+        <div className="kd-flow-gap-block">
+          <p className="kd-flow-gap-label">Questions you got wrong</p>
+          <ul className="kd-gap-misses">
+            {missed.slice(0, MISSES_SHOWN).map((m, i) => (
+              <li key={`${m.questionId}-${i}`}>
+                <p className="kd-gap-miss-q">{m.prompt}</p>
+                <p className="kd-gap-miss-a">
+                  <span className="is-wrong">You: {m.response || 'no answer'}</span>
+                  <span className="is-right">Answer: {m.correctAnswer}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          {missed.length > MISSES_SHOWN && (
+            <Link to={`/dashboard/results/${attempt.id}`} className="kd-flow-link kd-small">
+              See all {missed.length} in the gap report
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PathwayCard({ item, lang, student, attempt }) {
   const { topic, gap, practice, waitingOn } = item;
+  const insight = attempt ? student.aiInsights?.[insightKey(attempt.id, lang)]?.topics?.[topic.id] : null;
   const lesson = LESSONS[topic.id]?.[lang] ?? LESSONS[topic.id]?.en;
   const checkStep = item.steps[2];
   const [lessonOpen, setLessonOpen] = useState(false);
@@ -60,14 +129,16 @@ function PathwayCard({ item, lang, student }) {
   const severity = severityFor(item.pct, type);
 
   const done = {
-    connect: waitingOn.length === 0,
-    acquire: Boolean(practice.lessonRead),
-    practice: Boolean(practice.done),
-    goal: false, // a closed gap leaves the path
+    gaps: waitingOn.length === 0,
+    guide: Boolean(practice.lessonRead),
+    final: false, // passing the mastery check closes the gap, and it leaves the path
   };
-  const current = ['connect', 'acquire', 'practice', 'goal'].find((k) => !done[k]);
+  const current = ['gaps', 'guide', 'final'].find((k) => !done[k]);
+  const stateOf = (k) => (done[k] ? 'done' : k === current ? 'current' : 'waiting');
   const hasPrereqs = (topic.prereqs ?? []).length > 0;
   const lessonId = `kd-lesson-${topic.id}`;
+  const resources = clickableResources(item.resources);
+  const { open, opening } = useOpenResource();
 
   return (
     <article className="kd-card kd-way-card" id={`gap-${topic.id}`}>
@@ -80,43 +151,62 @@ function PathwayCard({ item, lang, student }) {
         <p className="kd-lp-summary">{gapSummary(type, topic.name, waitingOn.map((t) => t.name))}</p>
       </header>
 
-      <ol className="kd-way-stops" aria-label={`Learning path for ${topic.name}`}>
-        <Station emoji="🚀" title="Where you start" status={`You scored ${item.pct}% on ${topic.name}`} done />
+      <ol className="kd-flow" aria-label={`Learning path for ${topic.name}`}>
+        <Stage step={1} emoji="🎯" title="Gaps" state={stateOf('gaps')} doneLabel="Found">
+          <GapStatement topic={topic} attempt={attempt} pct={item.pct} insight={insight} />
+          <p className="kd-flow-status">
+            {waitingOn.length ? (
+              <>
+                Close{' '}
+                {waitingOn.map((t, i) => (
+                  <span key={t.id}>
+                    {i > 0 && ' and '}
+                    <a href={`#gap-${t.id}`} className="kd-flow-link">{t.name}</a>
+                  </span>
+                ))}{' '}
+                first. It comes before this topic.
+              </>
+            ) : hasPrereqs ? (
+              'Your prerequisites are solid.'
+            ) : (
+              'No prerequisites needed.'
+            )}
+          </p>
+        </Stage>
 
-        <Station
-          emoji="🧩"
-          title="Check prerequisites"
-          done={done.connect}
-          current={current === 'connect'}
-          status={
-            waitingOn.length
-              ? `Close ${waitingOn.map((t) => t.name).join(' and ')} first`
-              : hasPrereqs
-                ? 'Your prerequisites are solid'
-                : 'No prerequisites needed'
-          }
-        />
-
-        <Station
-          emoji="📖"
-          title="Learn the idea"
-          done={done.acquire}
-          current={current === 'acquire'}
-          status={practice.lessonRead ? 'Lesson read' : '2-min lesson'}
-          action={
-            lesson && (
+        <Stage
+          step={2}
+          emoji="📘"
+          title="Guide & Notes"
+          state={stateOf('guide')}
+          reached={done.gaps}
+          status={practice.lessonRead ? 'Lesson read. Open the study guide any time.' : 'Read the 2-min lesson, then your study guide.'}
+        >
+          <div className="kd-flow-actions">
+            {lesson && (
               <button
                 type="button"
-                className={`kd-lp-btn ${current === 'acquire' ? 'is-primary' : ''}`}
+                className={`kd-lp-btn ${current === 'guide' ? 'is-primary' : ''}`}
                 aria-expanded={lessonOpen}
                 aria-controls={lessonId}
                 onClick={() => setLessonOpen((o) => !o)}
               >
                 {lessonOpen ? 'Hide lesson' : practice.lessonRead ? 'Read again' : 'Read the lesson'}
               </button>
-            )
-          }
-        >
+            )}
+            {hasNotes(topic.id) && (
+              <Link to={`/dashboard/notes/${topic.id}`} className="kd-lp-btn">
+                Notes
+              </Link>
+            )}
+            <Link
+              to={`/dashboard/guide/${topic.id}?attempt=${gap.attemptId}`}
+              className={`kd-lp-btn ${current === 'guide' && !lesson ? 'is-primary' : ''}`}
+            >
+              Study guide
+            </Link>
+          </div>
+
           {lesson && lessonOpen && (
             <div id={lessonId} className="kd-way-lesson" lang={lang === 'en' ? 'en' : lang === 'fil' ? 'fil' : 'ceb'}>
               <p>{lesson.summary}</p>
@@ -128,7 +218,7 @@ function PathwayCard({ item, lang, student }) {
               {!practice.lessonRead && (
                 <button
                   type="button"
-                  className="kd-lp-btn"
+                  className="kd-lp-btn is-primary"
                   onClick={() => {
                     student.markLessonRead(topic.id, gap.attemptId);
                     setLessonOpen(false);
@@ -139,25 +229,21 @@ function PathwayCard({ item, lang, student }) {
               )}
             </div>
           )}
-          {hasNotes(topic.id) && (
-            <p className="kd-way-links">
-              <Link to={`/dashboard/notes/${topic.id}`} className="kd-way-notes">
-                📘 Notes: {topic.name}
-              </Link>
-              {guideOf(topic.id) && (
-                <a href={guideOf(topic.id).url} target="_blank" rel="noopener noreferrer" className="kd-way-notes">
-                  GeeksforGeeks guide ↗
-                </a>
-              )}
-            </p>
-          )}
-          {clickableResources(item.resources).length > 0 && (
+
+          {resources.length > 0 && (
             <ul className="kd-way-res">
-              {clickableResources(item.resources).map((r) => {
-                const label = `${r.type}${r.minutes ? `, ${r.minutes} min` : ''}${r.builtIn ? '' : ', from your teacher'}`;
+              {resources.map((r) => {
+                const label = `${isUploaded(r) ? resourceMeta(r).replaceAll(' · ', ', ') : r.type}${r.minutes ? `, ${r.minutes} min` : ''}${
+                  r.builtIn ? '' : ', from your teacher'
+                }`;
                 return (
                   <li key={r.id ?? r.title}>
-                    {r.url ? (
+                    {isUploaded(r) ? (
+                      <button type="button" className="kd-link-btn" onClick={() => open(r)} disabled={opening === r.id}>
+                        {opening === r.id ? `Opening ${r.title}…` : r.title}
+                        <span className="kd-sr-only"> (PDF, opens in a new tab)</span>
+                      </button>
+                    ) : r.url ? (
                       <a href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a>
                     ) : (
                       <span>{r.title}</span>
@@ -168,58 +254,53 @@ function PathwayCard({ item, lang, student }) {
               })}
             </ul>
           )}
-        </Station>
+        </Stage>
 
-        <Station
-          emoji="✏️"
-          title="Practice"
-          done={done.practice}
-          current={current === 'practice'}
-          status={
-            practice.done
-              ? `Done · ${practice.correct}/${practice.answered} correct`
-              : `${DIFFICULTY_LABELS[practice.level]} · ${practice.goal} of ${PRACTICE_GOAL} right at Medium or Hard`
-          }
-          action={
-            <Link to={`/dashboard/practice/${topic.id}`} className={`kd-lp-btn ${current === 'practice' ? 'is-primary' : ''}`}>
-              {practice.answered ? 'Continue' : 'Start'}
-            </Link>
-          }
-        />
-
-        <Station
-          emoji="🏁"
-          title="Mastery check"
-          done={done.goal}
-          current={current === 'goal'}
-          status={
-            checkStep.locked
-              ? waitingOn.length
-                ? 'Opens after the prerequisite gap is closed'
-                : 'Opens when practice is done'
-              : `${CHECK_SIZE} questions · get ${CHECK_PASS} right to close this gap`
-          }
-          action={
-            checkStep.locked ? (
-              <span className="kd-lp-btn" aria-disabled="true">Not yet</span>
-            ) : (
-              <Link to={`/dashboard/check/${topic.id}`} className="kd-lp-btn is-primary">
-                Take the check
+        <Stage step={3} emoji="🏁" title="Final Practice" state={stateOf('final')} reached={done.gaps && done.guide}>
+          <div className="kd-flow-split">
+            <div className={`kd-flow-part ${practice.done ? 'is-done' : ''}`}>
+              <p className="kd-flow-part-title">
+                ✏️ Practice
+                {practice.done && <CheckIcon size={13} />}
+              </p>
+              <p className="kd-flow-status">
+                {practice.done
+                  ? `Done · ${practice.correct}/${practice.answered} correct`
+                  : `${DIFFICULTY_LABELS[practice.level]} · ${practice.goal} of ${PRACTICE_GOAL} right at Medium or Hard`}
+              </p>
+              <Link
+                to={`/dashboard/practice/${topic.id}`}
+                className={`kd-lp-btn ${current === 'final' && !practice.done ? 'is-primary' : ''}`}
+              >
+                {practice.done ? 'Practice more' : practice.answered ? 'Continue' : 'Start'}
               </Link>
-            )
-          }
-        />
+            </div>
+            <div className="kd-flow-part">
+              <p className="kd-flow-part-title">✅ Mastery check</p>
+              <p className="kd-flow-status">
+                {checkStep.locked
+                  ? waitingOn.length
+                    ? 'Opens after the prerequisite gap is closed'
+                    : 'Opens when practice is done'
+                  : `${CHECK_SIZE} questions · get ${CHECK_PASS} right to close this gap`}
+              </p>
+              {checkStep.locked ? (
+                <span className="kd-lp-btn" aria-disabled="true">Not yet</span>
+              ) : (
+                <Link to={`/dashboard/check/${topic.id}`} className="kd-lp-btn is-primary">
+                  Take the check
+                </Link>
+              )}
+            </div>
+          </div>
+          {item.lastCheck && (
+            <p className="kd-lp-note">Last mastery check: {item.lastCheck.pct}%. A little more practice, then try again.</p>
+          )}
+        </Stage>
       </ol>
-
-      {item.lastCheck && (
-        <p className="kd-lp-note">Last mastery check: {item.lastCheck.pct}%. A little more practice, then try again.</p>
-      )}
     </article>
   );
 }
-
-/** The GeeksforGeeks guide for a topic (the first further-reading link of its notes). */
-const guideOf = (topicId) => notesFor(topicId)?.furtherReading?.[0] ?? null;
 
 /** Materials a student can open: anything with a link, and whatever their teacher shared. */
 const clickableResources = (resources) => resources.filter((r) => r.url || !r.builtIn);
@@ -233,7 +314,7 @@ function roadState(s) {
   return { id: 'new', label: 'Not started' };
 }
 
-/** One course from its first topic to its last, each with notes and a GeeksforGeeks guide. */
+/** One course from its first topic to its last, each with notes and a study guide. */
 function CourseRoadmap({ course, topics, status }) {
   const states = topics.map((t) => roadState(status[t.id]));
   const mastered = states.filter((s) => s.id === 'done').length;
@@ -245,14 +326,13 @@ function CourseRoadmap({ course, topics, status }) {
         <div>
           <h2>{courseLabel(course)}</h2>
           <p>
-            {mastered} of {topics.length} topics mastered · from start to finish, with notes and a GeeksforGeeks guide for each
+            {mastered} of {topics.length} topics mastered · from start to finish, with notes and a study guide for each
           </p>
         </div>
       </header>
       <ol className="kd-road">
         {topics.map((t, i) => {
           const state = states[i];
-          const guide = guideOf(t.id);
           return (
             <li key={t.id} className={`kd-road-stop is-${state.id} ${i === hereIndex ? 'is-here' : ''}`}>
               <span className="kd-road-num" aria-hidden="true">
@@ -266,13 +346,9 @@ function CourseRoadmap({ course, topics, status }) {
                 </p>
                 <small>{t.blurb}</small>
                 <span className="kd-road-links">
-                  {hasNotes(t.id) && <Link to={`/dashboard/notes/${t.id}`}>📘 Notes</Link>}
-                  {guide && (
-                    <a href={guide.url} target="_blank" rel="noopener noreferrer">
-                      GeeksforGeeks guide ↗<span className="kd-sr-only"> (opens in a new tab)</span>
-                    </a>
-                  )}
-                  {state.id === 'gap' && <a href={`#gap-${t.id}`}>Fix this gap ↓</a>}
+                  {hasNotes(t.id) && <Link to={`/dashboard/notes/${t.id}`}>Notes</Link>}
+                  <Link to={`/dashboard/guide/${t.id}`}>Study guide</Link>
+                  {state.id === 'gap' && <a href={`#gap-${t.id}`}>Fix this gap ↑</a>}
                 </span>
               </div>
               <span className={`kd-road-chip is-${state.id}`}>{state.label}</span>
@@ -293,9 +369,9 @@ function CourseRoadmap({ course, topics, status }) {
   );
 }
 
-/** The personalized learning path: each course's roadmap, then one trail per open gap. */
+/** The personalized learning path: one flow per open gap first, then each course's roadmap. */
 export default function LearningPath() {
-  const { student, path, status, latest, changes, attempts, myCourses } = useStudentProgress();
+  const { student, path, status, latest, attempts, myCourses } = useStudentProgress();
   const lang = student.lang ?? 'en';
   const closed = TOPICS.filter((t) => status[t.id]?.closed);
   const roadmaps = courseTopicGroups(myCourses ?? []);
@@ -309,7 +385,7 @@ export default function LearningPath() {
           <p className="kd-eyebrow">Learning path</p>
           <h1>{!tested ? 'Your learning path' : path.length ? `${path.length} gap${path.length === 1 ? '' : 's'} to close` : 'No open gaps'}</h1>
           <p>
-            Every topic of your courses from start to finish, then the gaps to close first.
+            Each gap goes from Gaps to Guide &amp; Notes to Final Practice. Your course roadmap is below.
             {tested && ' Updated after every result'}
             {latest && ` · last update ${formatDate(latest.takenAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`}
             {tested && '.'}
@@ -321,7 +397,34 @@ export default function LearningPath() {
         </div>
       </header>
 
-      {withTopics.length > 0 ? (
+      {!tested ? (
+        <EmptyState
+          icon="📝"
+          title="Find your gaps with a quiz"
+          action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take a diagnostic</Link>}
+        >
+          One quiz shows which topics need work. Each gap then gets its own path here: guide and notes, then final practice.
+        </EmptyState>
+      ) : path.length === 0 ? (
+        <EmptyState icon="🎉" title="Every gap is closed" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take another quiz</Link>}>
+          Take another quiz to check new topics; any new gaps will show up here.
+        </EmptyState>
+      ) : (
+        <div className="kd-lp">
+          {path.map((item) => (
+            <PathwayCard
+              key={item.topic.id}
+              item={item}
+              lang={lang}
+              student={student}
+              attempt={attempts.find((a) => a.id === item.gap.attemptId)}
+            />
+          ))}
+        </div>
+      )}
+
+
+      {withTopics.length > 0 && (
         <>
           <h2 className="kd-section-title">Course roadmap</h2>
           <div className="kd-lp">
@@ -330,43 +433,7 @@ export default function LearningPath() {
             ))}
           </div>
         </>
-      ) : (
-        <EmptyState
-          icon="🧭"
-          title={myCourses?.length ? 'No roadmap for your classes yet' : 'Enroll in a class to see its roadmap'}
-          action={<Link to="/dashboard/my-courses" className="kd-btn kd-btn-dark">Go to My courses</Link>}
-        >
-          {myCourses?.length
-            ? 'Roadmaps are ready for CSIT121, CSIT221 and CSIT226. Your other classes are on the way.'
-            : 'Each class you enroll in shows its topics from start to finish here, with notes for every topic.'}
-        </EmptyState>
       )}
-
-      {!tested ? (
-        <EmptyState
-          icon="📝"
-          title="Find your gaps with a quiz"
-          action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take a diagnostic</Link>}
-        >
-          One quiz shows which topics need work. Each gap then gets its own steps here: notes, practice and a mastery check.
-        </EmptyState>
-      ) : (
-        <h2 className="kd-section-title">Gaps to close</h2>
-      )}
-
-      {tested && changes && <ChangesPanel compact changes={changes} />}
-
-      {tested && path.length === 0 && (
-        <EmptyState icon="🎉" title="Every gap is closed" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take another quiz</Link>}>
-          Take another quiz to check new topics; any new gaps will show up here.
-        </EmptyState>
-      )}
-
-      <div className="kd-lp">
-        {path.map((item) => (
-          <PathwayCard key={item.topic.id} item={item} lang={lang} student={student} />
-        ))}
-      </div>
 
       {closed.length > 0 && (
         <article className="kd-card">

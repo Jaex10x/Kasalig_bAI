@@ -1,9 +1,7 @@
 // Shared UI building blocks for the account feature pages.
 import { useState } from 'react';
+import { LogoMark, Wordmark } from '../brand/Brand';
 import './AuthForm.css';
-
-/** The Kasalig bAI "KB" logo (public/logo.png, transparent background). */
-const BrandMark = () => <img src="/logo.png" alt="" className="kb-auth-logo" />;
 
 const EyeIcon = ({ open }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -33,10 +31,8 @@ export function AuthLayout({
   const card = (
     <div className="kb-auth-column">
       <div className="kb-auth-brand">
-        <BrandMark />
-        <span className="kb-auth-brand-name">
-          Kasalig <span className="kb-auth-brand-accent">bAI</span>
-        </span>
+        <LogoMark size={42} />
+        <Wordmark className="kb-auth-brand-name" />
       </div>
       <section className="kb-auth-card" aria-labelledby="kb-auth-title">
         <header className="kb-auth-header">

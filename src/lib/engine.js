@@ -115,16 +115,16 @@ export function severityFor(score, type) {
 export const gapTypeForScore = (type, score) => (type === 'careless' && score < CARELESS_MIN ? 'concept' : type);
 
 const GAP_SUMMARY = {
-  concept: (t) => `You haven't got the main idea of ${t} yet, so the same mistake keeps coming back.`,
-  careless: (t) => `You understand ${t}, but small mistakes cost you points.`,
-  prerequisite: (t, pre) => `${t} is hard right now because you still need to learn ${pre} first.`,
+  concept: (t) => `The core idea of ${t} is not yet understood, so the same error repeats across questions.`,
+  careless: (t) => `You understand ${t}, but small errors in execution lowered your score.`,
+  prerequisite: (t, pre) => `Your errors in ${t} come from ${pre}, a prerequisite that is not yet mastered.`,
 };
 
 /** The one thing to do next for a gap of this type, in plain words. */
 const GAP_NEXT_STEP = {
-  concept: () => 'Read the short lesson, then try a few practice questions.',
-  careless: () => 'Redo the questions slowly and check your last step before you answer.',
-  prerequisite: (t, pre) => `Review ${pre} first, then come back to ${t}.`,
+  concept: () => 'Study the lesson and notes for this topic, then complete the practice set.',
+  careless: () => 'Rework the missed questions step by step and verify each answer before submitting.',
+  prerequisite: (t, pre) => `Review ${pre} first, then return to ${t}.`,
 };
 
 /** Plain-language summary of a gap. pre: names of the weak prerequisites, if any. */
@@ -504,9 +504,9 @@ const LESSON_REASON = {
 };
 
 const NOTES_REASON = {
-  concept: (t) => `You missed the idea behind ${t}. The notes explain it with examples and code, then a quick self-check.`,
-  careless: (t) => `A quick refresher on ${t}: the notes list the common mistakes, which is where your points went.`,
-  prerequisite: (t, pre) => `${t} builds on ${pre}. Read its notes to see how they connect.`,
+  concept: (t) => `You missed the idea behind ${t}. Your study guide explains it from the notes, with an example and your mistakes.`,
+  careless: (t) => `A quick refresher on ${t}: your study guide goes over the slips in your answers and the common mistakes.`,
+  prerequisite: (t, pre) => `${t} builds on ${pre}. Your study guide shows how they connect.`,
 };
 
 const SEVERITY_BOOST = { critical: 12, moderate: 6, mild: 0 };
@@ -521,8 +521,10 @@ export const resourceKey = (topicId, r, gapKey) => `res:${topicId}:${r.id ?? r.t
  *  done: { [recommendationKey]: timestamp } items the student marked done
  *  diagnostics: the built-in diagnostics on offer (their courses' subjects first)
  *  enrolled: how many classes the student is enrolled in
+ *  aiPicks: { [attemptId]: { [topicId]: { materialId, reason } } }: the teacher material Kasalig
+ *           AI matched to each gap from the student's actual mistakes (see useGapInsights)
  */
-export function recommendations({ attempts, path, quizzes = [], done = {}, diagnostics = [], enrolled = 0 }) {
+export function recommendations({ attempts, path, quizzes = [], done = {}, diagnostics = [], enrolled = 0, aiPicks = {} }) {
   const recs = [];
   const add = (r) => {
     if (!done[r.key]) recs.push(r);
@@ -571,9 +573,9 @@ export function recommendations({ attempts, path, quizzes = [], done = {}, diagn
         ...common,
         key: `notes:${topic.id}:${gap.attemptId}`,
         kind: 'notes',
-        title: `Read the ${name} notes`,
+        title: `Study your ${name} guide`,
         reason: NOTES_REASON[gap.type](name, pre || 'earlier skills'),
-        to: `/dashboard/notes/${topic.id}`,
+        to: `/dashboard/guide/${topic.id}?attempt=${gap.attemptId}`,
         priority: base + (practice.lessonRead ? -2 : 5),
       });
     } else if (!practice.lessonRead) {
@@ -611,27 +613,36 @@ export function recommendations({ attempts, path, quizzes = [], done = {}, diagn
       });
     }
 
-    // The most useful material for this gap: the teacher's own first, then the best type for the gap.
+    // The most useful material for this gap: the one Kasalig AI matched to the student's mistakes
+    // (it read the teacher's PDF), else the teacher's own first, then the best type for the gap.
     const order = BEST_MATERIAL[gap.type];
     const fit = (r) => (order.includes(r.type) ? order.indexOf(r.type) : order.length);
     // Built-in materials without a link have nothing to open, so only linked or teacher materials count.
-    const material = item.resources
+    const open = item.resources
       .filter((r) => r.url || !r.builtIn)
-      .filter((r) => !done[resourceKey(topic.id, r, gap.attemptId)])
-      .sort((a, b) => Number(Boolean(a.builtIn)) - Number(Boolean(b.builtIn)) || fit(a) - fit(b))[0];
+      .filter((r) => !done[resourceKey(topic.id, r, gap.attemptId)]);
+    const pick = aiPicks[gap.attemptId]?.[topic.id];
+    const picked = pick ? open.find((r) => r.id === pick.materialId) : null;
+    const material =
+      picked ?? [...open].sort((a, b) => Number(Boolean(a.builtIn)) - Number(Boolean(b.builtIn)) || fit(a) - fit(b))[0];
     if (material) {
+      const pages = material.file?.pages ? `${material.file.pages} page${material.file.pages === 1 ? '' : 's'}` : null;
       add({
         ...common,
         key: resourceKey(topic.id, material, gap.attemptId),
         kind: 'resource',
         title: material.title,
-        meta: `${material.type}${material.minutes ? ` · ${material.minutes} min` : ''}`,
+        meta: [material.type, pages, material.minutes ? `${material.minutes} min` : null].filter(Boolean).join(' · '),
         url: material.url,
-        reason: material.builtIn
-          ? `A ${material.type.toLowerCase()} suits a "${GAP_TYPES[gap.type].label.toLowerCase()}" gap in ${name}.`
-          : `Your teacher shared this for ${name}${material.note ? `: "${material.note}"` : '.'}`,
+        resource: material,
+        reason: picked
+          ? pick.reason
+          : material.builtIn
+            ? `A ${material.type.toLowerCase()} suits a "${GAP_TYPES[gap.type].label.toLowerCase()}" gap in ${name}.`
+            : `Your teacher shared this for ${name}${material.note ? `: "${material.note}"` : '.'}`,
         fromTeacher: !material.builtIn,
-        priority: base - 3 + (material.builtIn ? 0 : 6),
+        aiPicked: Boolean(picked),
+        priority: base - 3 + (material.builtIn ? 0 : 6) + (picked ? 4 : 0),
       });
     }
 

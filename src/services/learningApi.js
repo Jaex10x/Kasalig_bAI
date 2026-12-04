@@ -15,7 +15,13 @@ export const LEARNING_ENDPOINTS = {
   school: '/api/learning/school',
   schoolRecord: (kind, id) => `/api/learning/school/${kind}/${enc(id)}`,
   roster: '/api/learning/roster',
+  // Resource library PDFs (ResourceFileController).
+  resourceUpload: '/api/learning/resources',
+  resourceFile: (id) => `/api/learning/resources/${enc(id)}/file`,
 };
+
+/** Largest PDF the backend accepts (ResourceFileService.MAX_BYTES). */
+export const MAX_RESOURCE_BYTES = 20 * 1024 * 1024;
 
 const E = LEARNING_ENDPOINTS;
 
@@ -32,6 +38,12 @@ export function learningApi(request) {
     getClass: () => request('GET', E.classData),
     putClassRecord: (kind, id, body, studentId) => request('PUT', E.classRecord(kind, id, studentId), body),
     deleteClassRecord: (kind, id) => request('DELETE', E.classRecord(kind, id)),
+    /**
+     * Uploads a PDF as a new resource. form: FormData with file, title, topicId, competencyId, note.
+     * Returns the resource record, with file: { name, size, pages, readable }.
+     * (Deleting uses deleteClassRecord('resources', id), which removes the file too.)
+     */
+    uploadResource: (form) => request('POST', E.resourceUpload, form),
 
     // School. kind: classes | subjects
     getSchool: () => request('GET', E.school),

@@ -1,0 +1,160 @@
+/* 404 page: a full screen of its own (covers the dashboard frame), with the sad capybara. */
+
+.nf-page {
+  --nf-ink: #1d140e;
+  --nf-body: #5b4d42;
+  --nf-muted: #8a7a6c;
+  --nf-line: #efe4d8;
+  --nf-dark: #2a1b12;
+  --nf-orange: #de7a40;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 16px;
+  background: var(--bg-page, #faf7f2);
+  color: var(--nf-body);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+}
+
+/* Centre vertically when there is room, scroll from the top when there is not. */
+.nf-page > :first-child { margin-top: auto; }
+.nf-page > :last-child { margin-bottom: auto; }
+
+.nf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.nf-card {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 28px 40px;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px -24px rgba(42, 27, 18, 0.25);
+  text-align: center;
+}
+
+.nf-capy {
+  display: flex;
+  justify-content: center;
+  animation: nf-peek 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both;
+}
+.nf-capy .kb-capy { width: 200px; }
+.nf-capy .kb-capy-bubble { font-size: 13px; }
+
+.nf-code {
+  margin: 0;
+  font-size: clamp(64px, 16vw, 104px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -4px;
+  color: var(--nf-dark);
+}
+.nf-code span {
+  display: inline-block;
+  color: var(--nf-orange);
+  animation: nf-bob 2.4s ease-in-out infinite alternate;
+}
+
+.nf-title {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--nf-ink);
+  letter-spacing: -0.4px;
+}
+
+.nf-text {
+  margin: 0;
+  max-width: 420px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.nf-path {
+  margin: 0;
+  max-width: 100%;
+}
+.nf-path code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #f6eee4;
+  color: var(--nf-muted);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.nf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.nf-btn:hover { transform: translateY(-2px); }
+.nf-btn-dark {
+  background: var(--nf-dark);
+  color: #ffffff;
+}
+.nf-btn-dark:hover { background: #3a2619; }
+.nf-btn-ghost {
+  background: #ffffff;
+  color: var(--nf-ink);
+  border: 1.5px solid var(--nf-line);
+}
+.nf-btn-ghost:hover { border-color: var(--nf-orange); }
+.nf-btn:focus-visible {
+  outline: 3px solid var(--nf-orange);
+  outline-offset: 2px;
+}
+
+@keyframes nf-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10px); }
+}
+@keyframes nf-peek {
+  from { opacity: 0; transform: translateY(24px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 480px) {
+  .nf-card { padding: 22px 18px 32px; }
+  .nf-capy .kb-capy { width: 160px; }
+  .nf-title { font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-code span,
+  .nf-capy { animation: none; }
+  .nf-btn { transition: none; }
+  .nf-btn:hover { transform: none; }
+}

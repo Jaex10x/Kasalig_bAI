@@ -16,8 +16,8 @@ import { courseLabel } from '../../data/bsitCurriculum';
 import { correctText } from '../../lib/engine';
 import { generateQuestion } from '../../lib/generators';
 import { useClassData } from '../../store/learningStore';
-import { EmptyState } from '../../components/dashboard/DashWidgets';
 import { BackIcon, PlusIcon, SparkleIcon, TrashIcon } from '../../components/dashboard/DashIcons';
+import NotFound from '../shared/NotFound';
 
 /** <option>s for a topic picker: the subject's own topics first, then every other topic. */
 function TopicOptions({ subjectId }) {
@@ -117,9 +117,13 @@ function QuizEditorForm({ quizId }) {
 
   if (quizId !== 'new' && !existing) {
     return (
-      <section className="kd-stage kd-page">
-        <EmptyState icon="🔎" title="Quiz not found" action={<Link to="/dashboard/quizzes" className="kd-btn kd-btn-dark">Back to quizzes</Link>} />
-      </section>
+      <NotFound
+        inDashboard
+        title="Quiz not found"
+        message="There is no quiz at this address. It may have been deleted, or the link may be mistyped."
+        backTo="/dashboard/quizzes"
+        backLabel="Back to quizzes"
+      />
     );
   }
 

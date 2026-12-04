@@ -4,17 +4,22 @@ import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, topicById } from '../../data/c
 import { PRACTICE_GOAL, checkAnswer, hasAnswer, isOpenGap, nextPractice, practiceFor } from '../../lib/engine';
 import { generateQuestion } from '../../lib/generators';
 import { useStudentProgress } from '../../hooks/dashboardHooks';
-import { EmptyState, QuestionInput } from '../../components/dashboard/DashWidgets';
+import { QuestionInput } from '../../components/dashboard/DashWidgets';
 import { ArrowIcon, BackIcon, BulbIcon, CheckIcon, XIcon } from '../../components/dashboard/DashIcons';
+import NotFound from '../shared/NotFound';
 
 export default function PracticeScreen() {
   const { topicId } = useParams();
   return topicById(topicId) ? (
     <PracticeRunner key={topicId} topicId={topicId} />
   ) : (
-    <section className="kd-stage kd-page">
-      <EmptyState icon="🔎" title="Unknown topic" action={<Link to="/dashboard/path" className="kd-btn kd-btn-dark">Back to my path</Link>} />
-    </section>
+    <NotFound
+      inDashboard
+      title="Practice topic not found"
+      message="There is no topic at this address to practice. Pick one from your learning path."
+      backTo="/dashboard/path"
+      backLabel="Back to my path"
+    />
   );
 }
 

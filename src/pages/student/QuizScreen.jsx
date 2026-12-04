@@ -10,8 +10,9 @@ import {
 } from '../../data/curriculum';
 import { CHECK_PASS, CHECK_SIZE, buildMasteryCheck, gradeAttempt, hasAnswer } from '../../lib/engine';
 import { useStudentProgress } from '../../hooks/dashboardHooks';
-import { EmptyState, QuestionInput } from '../../components/dashboard/DashWidgets';
+import { QuestionInput } from '../../components/dashboard/DashWidgets';
 import { ArrowIcon, BackIcon, ClockIcon, XIcon } from '../../components/dashboard/DashIcons';
+import NotFound from '../shared/NotFound';
 
 /** Load the quiz for the URL: the diagnostic, a teacher quiz, or a mastery check for one topic. */
 function useQuizDefinition(mode, quizId, topicId, teacherQuizzes, diagnostics) {
@@ -62,12 +63,22 @@ function QuizRunner({ mode, quizId, topicId }) {
   }, [index]);
 
   if (!def) {
-    return (
-      <section className="kd-stage kd-page">
-        <EmptyState icon="🔎" title="That quiz isn't available" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">See all quizzes</Link>}>
-          It may have been unpublished by your teacher.
-        </EmptyState>
-      </section>
+    return mode === 'check' ? (
+      <NotFound
+        inDashboard
+        title="Mastery check not found"
+        message="There is no topic at this address to check. Start a mastery check from your learning path."
+        backTo="/dashboard/path"
+        backLabel="Open my learning path"
+      />
+    ) : (
+      <NotFound
+        inDashboard
+        title="Quiz not found"
+        message="There is no quiz at this address. It may have been unpublished by your teacher, or the link may be mistyped."
+        backTo="/dashboard/quiz"
+        backLabel="See all quizzes"
+      />
     );
   }
 

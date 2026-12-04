@@ -3,6 +3,7 @@ import {
   TikTokIcon, 
   DiscordIcon 
 } from './Icons';
+import { LogoMark, Wordmark } from '../brand/Brand';
 
 export const Footer = ({ onNavigate }) => {
   return (
@@ -12,10 +13,8 @@ export const Footer = ({ onNavigate }) => {
           {/* Brand Column */}
           <div className="footer-brand-column">
             <div className="footer-brand-header">
-              <div className="footer-k-badge">K</div>
-              <span className="footer-brand-title">
-                <strong>Kasalig</strong> <span className="brand-orange">bAI</span>
-              </span>
+              <LogoMark size={30} tone="dark" />
+              <Wordmark tone="dark" className="footer-brand-title" />
             </div>
 
             <p className="footer-brand-mission">

@@ -5,6 +5,7 @@ import { useStaffGate, useStudentGate, useSyncError } from '../../store/learning
 import { Avatar, EmptyState } from './DashWidgets';
 import PageErrorBoundary from './PageErrorBoundary';
 import ChatHead from './ChatHead';
+import LogoutDialog from './LogoutDialog';
 import {
   BarsIcon,
   BookIcon,
@@ -15,7 +16,6 @@ import {
   HistoryIcon,
   HomeIcon,
   LibraryIcon,
-  LogoMark,
   LogoutIcon,
   MapIcon,
   PathIcon,
@@ -24,6 +24,7 @@ import {
   UsersIcon,
   XIcon,
 } from './DashIcons';
+import { LogoMark, Wordmark } from '../brand/Brand';
 import './Dashboard.css';
 
 /* The navigation for each role, grouped by what people come to do. */
@@ -87,6 +88,7 @@ export default function DashboardLayout() {
   const location = useLocation();
   const groups = NAV[user.role] ?? NAV.student;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   // The page name for the phone top bar.
   const current = groups
@@ -135,8 +137,10 @@ export default function DashboardLayout() {
           <span />
           <span />
         </button>
-        <strong className="kd-topbar-title">{current?.label ?? 'Kasalig bAI'}</strong>
-        <Avatar name={user.fullName} size={34} />
+        <strong className="kd-topbar-title">{current?.label ?? (location.pathname === '/dashboard/profile' ? 'Profile' : 'Kasalig bAI')}</strong>
+        <Link to="/dashboard/profile" aria-label="Profile settings" className="kd-topbar-avatar">
+          <Avatar name={user.fullName} size={34} src={user.avatar} />
+        </Link>
       </header>
 
       <div className="kd-frame">
@@ -145,10 +149,8 @@ export default function DashboardLayout() {
         <nav id="kd-sidebar" className={`kd-sidebar kd-no-print ${menuOpen ? 'is-open' : ''}`} aria-label="Dashboard">
           <div className="kd-brand">
             <Link to="/dashboard" className="kd-brand-link" onClick={closeMenu}>
-              <LogoMark size={40} />
-              <span>
-                Kasalig <b>bAI</b>
-              </span>
+              <LogoMark size={36} />
+              <Wordmark />
             </Link>
             <button type="button" className="kd-drawer-close" onClick={closeMenu} aria-label="Close menu">
               <XIcon size={20} />
@@ -182,14 +184,19 @@ export default function DashboardLayout() {
           </div>
 
           <div className="kd-account">
-            <Link to="/account/edit" className="kd-account-card" data-tip="Edit account" onClick={closeMenu}>
-              <Avatar name={user.fullName} size={38} />
+            <NavLink
+              to="/dashboard/profile"
+              className={({ isActive }) => `kd-account-card${isActive ? ' active' : ''}`}
+              data-tip="Profile settings"
+              onClick={closeMenu}
+            >
+              <Avatar name={user.fullName} size={38} src={user.avatar} />
               <span className="kd-account-text">
                 <strong>{user.fullName}</strong>
                 <small>{ROLE_LABELS[user.role]}{isPreview ? ' · preview' : ''}</small>
               </span>
-            </Link>
-            <button type="button" className="kd-nav-link kd-logout" onClick={handleLogout} data-tip="Log out">
+            </NavLink>
+            <button type="button" className="kd-nav-link kd-logout" onClick={() => setConfirmingLogout(true)} data-tip="Log out">
               <LogoutIcon size={20} />
               <span>Log out</span>
             </button>
@@ -214,6 +221,8 @@ export default function DashboardLayout() {
       </div>
 
       {showChatHead && <ChatHead />}
+
+      {confirmingLogout && <LogoutDialog onCancel={() => setConfirmingLogout(false)} onConfirm={handleLogout} />}
     </div>
   );
 }

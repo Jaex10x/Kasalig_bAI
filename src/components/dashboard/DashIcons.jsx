@@ -139,11 +139,6 @@ export const XIcon = (p) => (
   </Svg>
 );
 
-/** The Kasalig bAI "KB" mark (public/logo.png). `size` is its height. */
-export const LogoMark = ({ size = 40 }) => (
-  <img src="/logo.png" alt="" height={size} style={{ height: size, width: 'auto', display: 'block' }} />
-);
-
 /** A small capybara face: the tutor's avatar. */
 export const CapyFace = ({ size = 40 }) => (
   <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
@@ -194,6 +189,12 @@ export const MapIcon = (p) => (
 export const PlusIcon = (p) => (
   <Svg {...p}>
     <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+
+export const UploadIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
   </Svg>
 );
 
