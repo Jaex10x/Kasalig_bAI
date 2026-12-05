@@ -84,7 +84,7 @@ export default function ClassProgress() {
 
       {!withResults.length ? (
         <article className="kd-card">
-          <EmptyState icon="📈" title="No progress to show yet">
+          <EmptyState icon="chart" title="No progress to show yet">
             Progress appears once the students enrolled in your courses take quizzes.
           </EmptyState>
         </article>

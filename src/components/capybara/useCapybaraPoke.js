@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const LAUGHS = [
-  'Hehe, that tickles! 😆',
-  'Hahaha! Stop it! 🤣',
-  'Pfft, hehehe! 😂',
+  'Hehe, that tickles!',
+  'Hahaha! Stop it!',
+  'Pfft, hehehe!',
 ];
 
 const POUTS = [
@@ -21,8 +21,8 @@ const RESTING = { phase: null, pokes: 0, pointer: '' };
  * What the capybara does when it gets poked: it laughs, then pouts and tells
  * the user to focus, then goes back to whatever it was doing.
  *
- * pointer: emoji appended to the pout line so "there" points at the content
- *          (e.g. '👈'). Pass a function to decide at the moment of the poke.
+ * pointer: arrow appended to the pout line so "there" points at the content
+ *          (e.g. '←'). Pass a function to decide at the moment of the poke.
  *
  * Returns:
  *  - reaction: { mood, message } while reacting, otherwise null

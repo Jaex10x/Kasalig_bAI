@@ -87,7 +87,7 @@ export const Footer = ({ onNavigate }) => {
             © 2025 Kasalig AI (Kasalig bAI). Crafted by Team Byte Busters. All rights reserved.
           </p>
           <p className="footer-love-note">
-            Made for learners everywhere <span className="heart-love">❤️</span>
+            Made for learners everywhere.
           </p>
         </div>
       </div>

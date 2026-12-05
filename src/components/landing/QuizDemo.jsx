@@ -7,6 +7,9 @@ import {
   KeyIcon,
   BookOpenIcon,
   GamepadIcon,
+  HeartIcon,
+  SparklesIcon,
+  TargetGapIcon,
 } from './Icons';
 import { Fireworks } from './Fireworks';
 
@@ -299,7 +302,7 @@ export const QuizDemo = () => {
           <span className="line"></span>
         </div>
         <div className="sticker-label">
-          <span className="pin-dot">📍</span> Diagnostic
+          <span className="pin-dot" aria-hidden="true"><TargetGapIcon size={13} /></span> Diagnostic
         </div>
       </div>
 
@@ -368,20 +371,20 @@ export const QuizDemo = () => {
           {/* Gamified HUD Stats (Keys, Unlimited Hearts, Multiplier, XP) */}
           <div className="quiz-hud-bar">
             <div className="hud-metric">
-              <span className="hud-icon">🔑</span>
+              <span className="hud-icon" aria-hidden="true"><KeyIcon size={15} /></span>
               <span className="hud-val">1</span>
             </div>
             <div className="hud-metric">
-              <span className="hud-icon">❤️</span>
-              <span className="hud-val">♾️</span>
+              <span className="hud-icon" aria-hidden="true"><HeartIcon size={15} /></span>
+              <span className="hud-val">∞</span>
             </div>
             <div className="hud-metric">
-              <span className="hud-icon">💎</span>
+              <span className="hud-icon" aria-hidden="true"><SparklesIcon size={15} /></span>
               <span className="hud-val">2x</span>
             </div>
             <div className={`hud-metric xp-metric ${showSparkles ? 'is-boosted' : ''}`}>
               <span className="hud-val highlight-xp">+ {xp} XP</span>
-              {showSparkles && <span className="xp-pop-sparkle">+{XP_PER_QUESTION} ✨</span>}
+              {showSparkles && <span className="xp-pop-sparkle">+{XP_PER_QUESTION} XP</span>}
             </div>
           </div>
 

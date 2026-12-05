@@ -272,3 +272,99 @@ export const BarsIcon = (p) => (
     <path d="M8 16v-4M12 16V8M16 16v-6" />
   </Svg>
 );
+
+export const SearchIcon = (p) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4.5 4.5" />
+  </Svg>
+);
+
+/** A cloud with a slash: the server can't be reached. */
+export const OfflineIcon = (p) => (
+  <Svg {...p}>
+    <path d="M7 18h10.5a4 4 0 0 0 .9-7.9A6 6 0 0 0 7.2 8.6 4.8 4.8 0 0 0 7 18z" />
+    <path d="M3 3l18 18" />
+  </Svg>
+);
+
+export const HourglassIcon = (p) => (
+  <Svg {...p}>
+    <path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
+  </Svg>
+);
+
+export const FlagIcon = (p) => (
+  <Svg {...p}>
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </Svg>
+);
+
+export const FlameIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 4.5-3 8a6 6 0 0 0 6 6z" />
+  </Svg>
+);
+
+export const TrophyIcon = (p) => (
+  <Svg {...p}>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+    <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4" />
+  </Svg>
+);
+
+/** Stacked blocks: foundations and prerequisites. */
+export const LayersIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 3l9 5-9 5-9-5z" />
+    <path d="M3 13l9 5 9-5" />
+  </Svg>
+);
+
+export const TrendIcon = (p) => (
+  <Svg {...p}>
+    <path d="M3 17l6-6 4 4 8-8" />
+    <path d="M15 7h6v6" />
+  </Svg>
+);
+
+export const GradIcon = (p) => (
+  <Svg {...p}>
+    <path d="M2 9l10-5 10 5-10 5z" />
+    <path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />
+  </Svg>
+);
+
+export const BriefcaseIcon = (p) => (
+  <Svg {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2.5" />
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+  </Svg>
+);
+
+export const MonitorIcon = (p) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M8 20h8M12 16v4" />
+  </Svg>
+);
+
+export const GearIcon = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" />
+  </Svg>
+);
+
+export const HeartPulseIcon = (p) => (
+  <Svg {...p}>
+    <path d="M20.8 6.6a5 5 0 0 0-8.8-1.9 5 5 0 0 0-8.8 1.9C2.4 10.9 12 20 12 20s9.6-9.1 8.8-13.4z" />
+    <path d="M7 11h3l1.5-2.5L13.5 14l1.5-3h2" />
+  </Svg>
+);
+
+export const ScaleIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z" />
+  </Svg>
+);

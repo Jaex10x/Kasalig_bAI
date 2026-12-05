@@ -29,7 +29,7 @@ export default class PageErrorBoundary extends Component {
     return (
       <section className="kd-stage kd-page">
         <EmptyState
-          icon="⚠️"
+          icon="alert"
           title="Something went wrong on this page"
           action={
             <button type="button" className="kd-btn kd-btn-dark" onClick={() => window.location.reload()}>

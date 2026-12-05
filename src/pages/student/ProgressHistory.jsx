@@ -2,7 +2,30 @@ import { Link } from 'react-router-dom';
 import { subjectById } from '../../data/curriculum';
 import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
 import { EmptyState, LevelChip, MasteryRing, Sparkline } from '../../components/dashboard/DashWidgets';
-import { ArrowIcon } from '../../components/dashboard/DashIcons';
+import {
+  ArrowIcon,
+  CheckIcon,
+  FlameIcon,
+  LayersIcon,
+  LockIcon,
+  PencilIcon,
+  PlayIcon,
+  SparkleIcon,
+  TrendIcon,
+  TrophyIcon,
+} from '../../components/dashboard/DashIcons';
+
+/** Line icon for each achievement badge (engine.js BADGES[].icon). */
+const BADGE_ICONS = {
+  play: PlayIcon,
+  lock: LockIcon,
+  layers: LayersIcon,
+  star: SparkleIcon,
+  flame: FlameIcon,
+  pencil: PencilIcon,
+  trend: TrendIcon,
+  trophy: TrophyIcon,
+};
 
 /** Progress history: every saved result, scores by topic over time, streaks, badges, subject mastery. */
 export default function ProgressHistory() {
@@ -14,7 +37,7 @@ export default function ProgressHistory() {
     return (
       <section className="kd-stage kd-page">
         <EmptyState
-          icon="📈"
+          icon="chart"
           title="Your progress shows up here"
           action={
             myCourses.length ? (
@@ -58,12 +81,16 @@ export default function ProgressHistory() {
           </article>
         ))}
         <article className="kd-card kd-streak-card">
-          <span className="kd-streak-flame" aria-hidden="true">🔥</span>
+          <span className="kd-streak-flame" aria-hidden="true">
+            <FlameIcon size={26} />
+          </span>
           <div>
             <strong>{streak.current}</strong>
             <span>day streak</span>
           </div>
-          <p className="kd-muted kd-small">Best: {streak.best} days</p>
+          <p className="kd-muted kd-small">
+            Best: {streak.best} day{streak.best === 1 ? '' : 's'}
+          </p>
         </article>
       </div>
 
@@ -77,14 +104,19 @@ export default function ProgressHistory() {
           </div>
         </header>
         <ul className="kd-badges">
-          {badges.map((b) => (
-            <li key={b.id} className={b.earned ? 'is-earned' : ''}>
-              <span className="kd-badge-icon" aria-hidden="true">{b.icon}</span>
-              <strong>{b.name}</strong>
-              <small>{b.text}</small>
-              <span className="kd-sr-only">{b.earned ? 'Earned' : 'Not earned yet'}</span>
-            </li>
-          ))}
+          {badges.map((b) => {
+            const Icon = BADGE_ICONS[b.icon] ?? CheckIcon;
+            return (
+              <li key={b.id} className={b.earned ? 'is-earned' : ''}>
+                <span className="kd-badge-icon" aria-hidden="true">
+                  <Icon size={24} />
+                </span>
+                <strong>{b.name}</strong>
+                <small>{b.text}</small>
+                <span className="kd-sr-only">{b.earned ? 'Earned' : 'Not earned yet'}</span>
+              </li>
+            );
+          })}
         </ul>
       </article>
 

@@ -42,7 +42,7 @@ export function MyCoursesPanel({ myCourses, topics, status }) {
 
       {!courses.length ? (
         <EmptyState
-          icon="📚"
+          icon="book"
           title="No classes yet"
           action={
             <Link to="/dashboard/my-courses" className="kd-btn kd-btn-dark">

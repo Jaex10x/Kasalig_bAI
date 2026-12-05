@@ -224,7 +224,7 @@ export default function TeacherDashboard() {
         </header>
 
         {roster.length === 0 ? (
-          <EmptyState icon="🧑‍🎓" title="No students yet">
+          <EmptyState icon="users" title="No students yet">
             Add the students enrolled in your courses on the Courses page. Their scores fill in after their first quiz.
           </EmptyState>
         ) : (

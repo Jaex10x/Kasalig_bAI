@@ -25,7 +25,7 @@
 .kd-guide-point small { margin-top: auto; padding-top: 4px; color: var(--kd-muted); font-size: 12px; }
 
 .kd-guide-remember { padding: 16px 20px; border-radius: 14px; background: var(--kd-dark); color: #f6eee4; }
-.kd-note-section .kd-guide-remember h3 { color: #f6a23c; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.kd-note-section .kd-guide-remember h3:not(.kd-note-h) { color: #f6a23c; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
 .kd-guide-remember ul { margin-top: 6px; padding-left: 20px; }
 .kd-guide-remember li { margin-top: 4px; font-size: 14.5px; }
 

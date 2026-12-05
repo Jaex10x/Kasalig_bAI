@@ -2,6 +2,34 @@ import { NavLink } from 'react-router-dom';
 import { useCountUp } from '../../hooks/dashboardHooks';
 import { GAP_TYPES, LANGUAGES, SEVERITIES } from '../../data/curriculum';
 import { masteryLevel } from '../../lib/engine';
+import {
+  AlertIcon,
+  BarsIcon,
+  BookIcon,
+  CheckIcon,
+  DocIcon,
+  HourglassIcon,
+  OfflineIcon,
+  PathIcon,
+  QuizIcon,
+  SearchIcon,
+  UsersIcon,
+} from './DashIcons';
+
+/** Line icons an empty state can show, by name. */
+const EMPTY_ICONS = {
+  alert: AlertIcon,
+  book: BookIcon,
+  chart: BarsIcon,
+  done: CheckIcon,
+  doc: DocIcon,
+  loading: HourglassIcon,
+  offline: OfflineIcon,
+  path: PathIcon,
+  quiz: QuizIcon,
+  search: SearchIcon,
+  users: UsersIcon,
+};
 
 const AVATAR_COLORS = ['#de7a40', '#8b5cf6', '#10b981', '#e5604d', '#f59e0b', '#0ea5e9'];
 
@@ -212,11 +240,14 @@ export function Sparkline({ points, color = '#de7a40', width = 140, height = 40 
   );
 }
 
-/** A friendly empty state with an optional action. */
-export function EmptyState({ icon = '🌱', title, children, action }) {
+/** An empty state with an optional action. icon: a name from EMPTY_ICONS. */
+export function EmptyState({ icon = 'doc', title, children, action }) {
+  const Icon = EMPTY_ICONS[icon] ?? DocIcon;
   return (
     <div className="kd-empty-state">
-      <span className="kd-empty-icon" aria-hidden="true">{icon}</span>
+      <span className={`kd-empty-icon is-${icon}`} aria-hidden="true">
+        <Icon size={28} />
+      </span>
       <h3>{title}</h3>
       {children && <p>{children}</p>}
       {action}

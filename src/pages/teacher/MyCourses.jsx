@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../../context/useAuth';
 import { coursesApi } from '../../services/coursesApi';
-import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH, STUDENT_ID_PATTERN } from '../../services/authApi';
+import {
+  EMAIL_PATTERN,
+  PASSWORD_HINT,
+  STUDENT_ID_PATTERN,
+  generatePassword,
+  passwordProblem,
+} from '../../services/authApi';
 import { COURSES as PROGRAMS } from '../../data/courses';
 import { CURRICULUM, SUBJECT_GROUPS, courseLabel, subjectByCode, termLabel } from '../../data/bsitCurriculum';
 import { formatDate } from '../../hooks/dashboardHooks';
@@ -12,14 +18,6 @@ import { PencilIcon, PlusIcon, TrashIcon } from '../../components/dashboard/Dash
 
 const EMPTY_COURSE = { id: null, subjectCode: '', section: '', selfEnroll: true };
 const EMPTY_STUDENT = { fullName: '', email: '', program: '', password: '' };
-
-/** A random starting password without look-alike characters (no 0/O, 1/l/I). */
-function generatePassword(length = 10) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  const bytes = new Uint32Array(length);
-  window.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
-}
 
 const courseName = (c) => [courseLabel(c), c.section].filter(Boolean).join(' · ');
 const unitsText = (u) => (u === null || u === undefined ? '' : `${Number(u)} unit${Number(u) === 1 ? '' : 's'}`);
@@ -149,7 +147,7 @@ export default function MyCourses() {
           </div>
         </header>
         <article className="kd-card">
-          <EmptyState icon="🔌" title="Courses need the backend">
+          <EmptyState icon="offline" title="Courses need the backend">
             Preview mode has no server to save courses and enrollments. Log in with a real teacher account to manage them.
           </EmptyState>
         </article>
@@ -172,7 +170,7 @@ export default function MyCourses() {
           </p>
           {requests.length > 0 && (
             <p className="kd-enroll-msg is-ok" role="status">
-              ⏳ {requests.length} student{requests.length === 1 ? ' is' : 's are'} waiting for your approval. Look for the
+              {requests.length} student{requests.length === 1 ? ' is' : 's are'} waiting for your approval. Look for the
               orange badges on your courses.
             </p>
           )}
@@ -189,7 +187,7 @@ export default function MyCourses() {
               </div>
             </header>
             {loadError ? (
-              <EmptyState icon="📡" title="Could not load courses" action={<button type="button" className="kd-btn kd-btn-dark" onClick={retry}>Try again</button>}>
+              <EmptyState icon="offline" title="Could not load courses" action={<button type="button" className="kd-btn kd-btn-dark" onClick={retry}>Try again</button>}>
                 {loadError}
               </EmptyState>
             ) : courses === null ? (
@@ -290,7 +288,7 @@ export default function MyCourses() {
         <div className="kd-courses-main">
           {!selected ? (
             <article className="kd-card">
-              <EmptyState icon="📚" title={courses?.length ? 'Pick a course' : 'Create your first course'}>
+              <EmptyState icon="book" title={courses?.length ? 'Pick a course' : 'Create your first course'}>
                 {courses?.length
                   ? 'Choose a course on the left to see and add its students.'
                   : 'Create a course you handle, then add the students who are enrolled in it.'}
@@ -375,7 +373,8 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange, reque
     const next = {};
     if (!form.fullName.trim()) next.fullName = 'Enter the student’s full name.';
     if (!isLoginId(form.email.trim())) next.email = 'Enter a valid email or student ID (e.g. 2024-01530).';
-    if (form.password.length < MIN_PASSWORD_LENGTH) next.password = `Use at least ${MIN_PASSWORD_LENGTH} characters, or press Generate.`;
+    const passwordError = passwordProblem(form.password);
+    if (passwordError) next.password = `${passwordError} Or press Generate.`;
     setErrors(next);
     if (Object.keys(next).length) return;
     setSaving(true);
@@ -523,7 +522,7 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange, reque
         ) : students === null ? (
           <p className="kd-muted" aria-busy="true">Loading students…</p>
         ) : students.length === 0 ? (
-          <EmptyState icon="🧑‍🎓" title="No students enrolled yet">Add the students enrolled in this course below.</EmptyState>
+          <EmptyState icon="users" title="No students enrolled yet">Add the students enrolled in this course below.</EmptyState>
         ) : (
           <div className="kd-table-wrap">
             <table className="kd-table">
@@ -605,7 +604,7 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange, reque
           </div>
         </header>
 
-        {notice?.text && <p className="kd-muted" role="status">✓ {notice.text}</p>}
+        {notice?.text && <p className="kd-muted" role="status">{notice.text}</p>}
 
         {mode === 'existing' ? (
           <form className="kd-form-grid" onSubmit={enrollExisting} noValidate>
@@ -671,7 +670,7 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange, reque
                   type="text"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                  placeholder="Create a strong password"
                   autoComplete="new-password"
                   aria-invalid={Boolean(errors.password)}
                 />
@@ -679,7 +678,9 @@ function CourseDetail({ course, api, onEdit, onDelete, onEnrollmentChange, reque
                   Generate
                 </button>
               </span>
-              {errors.password && <small className="kd-field-error">{errors.password}</small>}
+              {errors.password
+                ? <small className="kd-field-error">{errors.password}</small>
+                : <small className="kd-muted">{PASSWORD_HINT}</small>}
             </label>
             {serverError && <p className="kd-field-wide kd-field-error" role="alert">{serverError}</p>}
             <div className="kd-field-wide">

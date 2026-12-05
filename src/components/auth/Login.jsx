@@ -75,13 +75,13 @@ function validate(form, config) {
 
 /** Picks the capybara's mood + speech bubble from the current form state. */
 function getCompanionState({ submitting, success, passwordFocused, authFailed, serverError, errors, greeting }) {
-  if (submitting) return { mood: 'thinking', message: 'Hmm, let me check that…' };
-  if (success) return { mood: 'happy', message: 'Yay! Welcome back!' };
+  if (submitting) return { mood: 'thinking', message: 'Signing you in…' };
+  if (success) return { mood: 'happy', message: 'Welcome back!' };
   // Checked before passwordFocused: after pressing Enter the cursor is still in the
   // password box, but we want the pout to show until the user starts typing again.
-  if (authFailed) return { mood: 'pout', message: 'Oopsie! I think your credentials are wrong. 😤' };
-  if (passwordFocused) return { mood: 'eyes-closed', message: 'I will close my eyes! 🙈' };
-  if (serverError) return { mood: 'sad', message: "Uh-oh, I can't reach the server right now." };
+  if (authFailed) return { mood: 'pout', message: 'That email or password is incorrect. Please try again.' };
+  if (passwordFocused) return { mood: 'eyes-closed', message: "I won't look while you type your password." };
+  if (serverError) return { mood: 'sad', message: "We can't reach the server right now. Please try again shortly." };
   if (errors.password) return { mood: 'sad', message: "Don't forget your password!" };
   return { mood: 'idle', message: greeting };
 }
