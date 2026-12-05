@@ -11,11 +11,11 @@ export const EasiestWaySection = ({ onStartLearning }) => {
   const titleText = "The easiest way to learn";
 
   const speechOptions = [
-    "You're doing amazing! 🌟",
-    "Learning gap: SOLVED! 💥",
-    "Streak +1! Keep shining! 🏆",
-    "+500 XP unlocked! 🎮",
-    "Let's learn something new today! 🚀",
+    "You're doing great!",
+    'Learning gap: closed.',
+    'Streak +1. Keep it up!',
+    '+500 XP unlocked!',
+    "Let's learn something new today.",
   ];
 
   const handleRocketClick = (e) => {
@@ -23,7 +23,7 @@ export const EasiestWaySection = ({ onStartLearning }) => {
     if (isRocketLaunching) return;
 
     setIsRocketLaunching(true);
-    setRocketSpeech("3... 2... 1... Blast off! 🚀✨");
+    setRocketSpeech('3... 2... 1... Liftoff!');
 
     setTimeout(() => {
       setRocketSpeech(null);
@@ -92,8 +92,11 @@ export const EasiestWaySection = ({ onStartLearning }) => {
               key={star.id}
               className="user-cosmic-sparkle"
               style={{ left: star.x, top: star.y }}
+              aria-hidden="true"
             >
-              ✨
+              <svg width="20" height="20" viewBox="0 0 24 24">
+                <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#ffd27a" />
+              </svg>
             </span>
           ))}
 

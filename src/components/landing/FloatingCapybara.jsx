@@ -3,9 +3,9 @@ import Capybara from '../capybara/Capybara';
 import useCapybaraPoke from '../capybara/useCapybaraPoke';
 
 const GREETINGS = [
-  'Hi there! 👋 Welcome to Kasalig bAI!',
-  'Hello, learner! Ready to level up? 🍊',
-  'Hey! Nice to see you 😊',
+  'Hi there! Welcome to Kasalig bAI.',
+  'Hello, learner! Ready to level up?',
+  'Hey! Nice to see you.',
 ];
 
 const GREETING_MS = 4500;
@@ -26,7 +26,7 @@ export const FloatingCapybara = () => {
   const greetIndex = useRef(0);
   const reachedEnd = useRef(false);
   // The mascot sits bottom-right, so the page content is to its left.
-  const { reaction, poke, cancel } = useCapybaraPoke('👈');
+  const { reaction, poke, cancel } = useCapybaraPoke('←');
 
   const rest = () => {
     setMessage('');
@@ -78,7 +78,7 @@ export const FloatingCapybara = () => {
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
       if (atEnd && !reachedEnd.current) {
         reachedEnd.current = true;
-        say('You made it to the end! 🎉 Let’s start learning!');
+        say('You made it to the end. Let’s start learning!');
       } else if (!atEnd) {
         reachedEnd.current = false;
       }

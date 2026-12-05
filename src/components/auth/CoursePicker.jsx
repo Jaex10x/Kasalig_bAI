@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { FieldError } from './AuthShared';
+import {
+  BookIcon,
+  BriefcaseIcon,
+  GearIcon,
+  GradIcon,
+  HeartPulseIcon,
+  MonitorIcon,
+  ScaleIcon,
+} from '../dashboard/DashIcons';
 
 /* ---------------------------------------------------------------------------
  * CoursePicker: a searchable course dropdown for the account forms.
@@ -17,14 +26,20 @@ import { FieldError } from './AuthShared';
 // whose `match` fits its name; anything unmatched lands in "Other courses".
 const COURSE_GROUPS = [
   // "Computer Engineering" belongs with the engineers, hence the look-ahead.
-  { key: 'computing', label: 'Computing', icon: '💻', match: /^(?!.*engineer).*(comput|information|software|data|cyber)/i },
-  { key: 'engineering', label: 'Engineering & Architecture', icon: '⚙️', match: /engineer|architect/i },
-  { key: 'business', label: 'Business & Hospitality', icon: '📊', match: /account|business|management|marketing|financ|hospitality|tourism|entrepreneur/i },
-  { key: 'health', label: 'Health & Behavioral Sciences', icon: '🩺', match: /nurs|pharm|medic|health|psych|biolog/i },
-  { key: 'law', label: 'Law & Public Safety', icon: '⚖️', match: /criminolog|law|legal|politic/i },
-  { key: 'education', label: 'Education', icon: '🍎', match: /educat|teach/i },
+  { key: 'computing', label: 'Computing', Icon: MonitorIcon, match: /^(?!.*engineer).*(comput|information|software|data|cyber)/i },
+  { key: 'engineering', label: 'Engineering & Architecture', Icon: GearIcon, match: /engineer|architect/i },
+  { key: 'business', label: 'Business & Hospitality', Icon: BriefcaseIcon, match: /account|business|management|marketing|financ|hospitality|tourism|entrepreneur/i },
+  { key: 'health', label: 'Health & Behavioral Sciences', Icon: HeartPulseIcon, match: /nurs|pharm|medic|health|psych|biolog/i },
+  { key: 'law', label: 'Law & Public Safety', Icon: ScaleIcon, match: /criminolog|law|legal|politic/i },
+  { key: 'education', label: 'Education', Icon: BookIcon, match: /educat|teach/i },
 ];
-const OTHER_GROUP = { key: 'other', label: 'Other courses', icon: '🎓' };
+const OTHER_GROUP = { key: 'other', label: 'Other courses', Icon: GradIcon };
+
+/** A field of study's line icon, sized for the chip. */
+function GroupIcon({ group }) {
+  const { Icon } = group;
+  return <Icon size={15} />;
+}
 
 const groupOf = (course) => COURSE_GROUPS.find((group) => group.match.test(course)) ?? OTHER_GROUP;
 
@@ -237,7 +252,7 @@ export default function CoursePicker({
           onKeyDown={handleTriggerKeyDown}
         >
           <span className={`kb-course-chip is-${selectedGroup?.key ?? 'empty'}`} aria-hidden="true">
-            {selectedGroup?.icon ?? OTHER_GROUP.icon}
+            <GroupIcon group={selectedGroup ?? OTHER_GROUP} />
           </span>
           <span id={`${id}-value`} className={`kb-course-value${value ? '' : ' is-placeholder'}`}>
             {value || placeholder}
@@ -299,7 +314,9 @@ export default function CoursePicker({
                         onMouseEnter={() => setActiveIndex(index)}
                         onClick={() => choose(course)}
                       >
-                        <span className={`kb-course-chip is-${group.key}`} aria-hidden="true">{group.icon}</span>
+                        <span className={`kb-course-chip is-${group.key}`} aria-hidden="true">
+                          <GroupIcon group={group} />
+                        </span>
                         <span className="kb-course-option-name">
                           <Highlight text={course} query={query} />
                         </span>

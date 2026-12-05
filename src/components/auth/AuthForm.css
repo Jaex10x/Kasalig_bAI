@@ -296,17 +296,16 @@
   justify-content: center;
   border-radius: 7px;
   background: #f1ebe2;
-  font-size: 14px;
-  line-height: 1;
+  color: #6b5544;
 }
 
 .kb-course-chip.is-empty { opacity: 0.55; }
-.kb-course-chip.is-computing { background: #e3eeff; }
-.kb-course-chip.is-engineering { background: #fde9d6; }
-.kb-course-chip.is-business { background: #e2f5e9; }
-.kb-course-chip.is-health { background: #fde6ec; }
-.kb-course-chip.is-law { background: #ece7fb; }
-.kb-course-chip.is-education { background: #fff2c9; }
+.kb-course-chip.is-computing { background: #e3eeff; color: #2f5fb3; }
+.kb-course-chip.is-engineering { background: #fde9d6; color: #b45309; }
+.kb-course-chip.is-business { background: #e2f5e9; color: #047857; }
+.kb-course-chip.is-health { background: #fde6ec; color: #be185d; }
+.kb-course-chip.is-law { background: #ece7fb; color: #6d4fc2; }
+.kb-course-chip.is-education { background: #fff2c9; color: #a16207; }
 
 /* Open state: floating panel under the field */
 .kb-course-panel {
@@ -474,6 +473,40 @@
   margin: 5px 0 0;
   font-size: 11px;
   color: var(--kb-error);
+}
+
+/* ---------- New-password rules checklist ---------- */
+.kb-auth-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 12px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--kb-muted);
+}
+
+.kb-auth-rules li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.15s ease;
+}
+
+.kb-auth-rules li.is-met {
+  color: var(--kb-success);
+}
+
+.kb-auth-rule-mark {
+  display: inline-block;
+  width: 10px;
+  text-align: center;
+  font-weight: 700;
+}
+
+@media (max-width: 380px) {
+  .kb-auth-rules { grid-template-columns: 1fr; }
 }
 
 .kb-auth-alert {

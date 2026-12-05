@@ -413,14 +413,15 @@ export function streaks(attempts, activity = []) {
 }
 
 export const BADGES = [
-  { id: 'first-quiz', icon: '🚀', name: 'First steps', text: 'Finish your first quiz.' },
-  { id: 'gap-closer', icon: '🔒', name: 'Gap closer', text: 'Pass a mastery check and close a gap.' },
-  { id: 'foundation', icon: '🧱', name: 'Foundation fixer', text: 'Close a missing-prerequisite gap.' },
-  { id: 'perfect', icon: '💯', name: 'Perfect score', text: 'Score 100% on a quiz.' },
-  { id: 'streak-3', icon: '🔥', name: 'On a roll', text: 'Learn three days in a row.' },
-  { id: 'practice-25', icon: '🏋️', name: 'Practice makes progress', text: 'Answer 25 practice questions.' },
-  { id: 'comeback', icon: '📈', name: 'Comeback', text: 'Raise a topic score by 30 points or more.' },
-  { id: 'subject-master', icon: '🏆', name: 'Subject master', text: 'Reach 80% in every topic of a subject.' },
+  // icon: a name from BADGE_ICONS in ProgressHistory.jsx
+  { id: 'first-quiz', icon: 'play', name: 'First steps', text: 'Finish your first quiz.' },
+  { id: 'gap-closer', icon: 'lock', name: 'Gap closer', text: 'Pass a mastery check and close a gap.' },
+  { id: 'foundation', icon: 'layers', name: 'Foundation fixer', text: 'Close a missing-prerequisite gap.' },
+  { id: 'perfect', icon: 'star', name: 'Perfect score', text: 'Score 100% on a quiz.' },
+  { id: 'streak-3', icon: 'flame', name: 'On a roll', text: 'Learn three days in a row.' },
+  { id: 'practice-25', icon: 'pencil', name: 'Practice makes progress', text: 'Answer 25 practice questions.' },
+  { id: 'comeback', icon: 'trend', name: 'Comeback', text: 'Raise a topic score by 30 points or more.' },
+  { id: 'subject-master', icon: 'trophy', name: 'Subject master', text: 'Reach 80% in every topic of a subject.' },
 ];
 
 export function achievements(attempts, practiced, activity) {

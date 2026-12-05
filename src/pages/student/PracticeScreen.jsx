@@ -117,9 +117,9 @@ function PracticeRunner({ topicId }) {
               {result.correct ? <CheckIcon size={18} /> : <XIcon size={18} />} {result.correct ? 'Correct!' : 'Not quite.'}
             </strong>
             <p>{question.explanation}</p>
-            {result.levelChange > 0 && <p className="kd-level-note">⬆️ Two in a row: the next questions get harder.</p>}
-            {result.levelChange < 0 && <p className="kd-level-note">⬇️ Let&rsquo;s ease off a little and rebuild.</p>}
-            {result.justDone && <p className="kd-level-note">🎯 Practice goal reached!</p>}
+            {result.levelChange > 0 && <p className="kd-level-note">Two correct in a row. The next questions will be harder.</p>}
+            {result.levelChange < 0 && <p className="kd-level-note">The next questions will be easier while you rebuild.</p>}
+            {result.justDone && <p className="kd-level-note">Practice goal reached.</p>}
           </div>
         )}
       </article>

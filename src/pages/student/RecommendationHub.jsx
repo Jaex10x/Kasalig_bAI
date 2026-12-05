@@ -59,7 +59,7 @@ export default function RecommendationHub() {
   if (!attempt) {
     return (
       <section className="kd-stage kd-page">
-        <EmptyState icon="📋" title="No gap report yet" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take a quiz</Link>}>
+        <EmptyState icon="doc" title="No gap report yet" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take a quiz</Link>}>
           Finish a quiz and your report shows up here.
         </EmptyState>
       </section>
@@ -76,7 +76,7 @@ export default function RecommendationHub() {
   let headline = `${attempt.correct} of ${attempt.total} correct`;
   let line = SUMMARY[level.id];
   if (isCheck) {
-    headline = attempt.passed ? `Gap closed: ${checkTopic.name} 🎉` : `Not closed yet: ${checkTopic.name}`;
+    headline = attempt.passed ? `Gap closed: ${checkTopic.name}` : `Not closed yet: ${checkTopic.name}`;
     line = attempt.passed
       ? `${attempt.correct} of ${attempt.total} correct. This gap is now marked Closed, and your learning path has been updated.`
       : `${attempt.correct} of ${attempt.total} correct; you need ${CHECK_PASS}. Do a bit more practice, then try the check again.`;

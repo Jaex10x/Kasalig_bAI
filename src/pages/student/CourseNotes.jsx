@@ -45,7 +45,7 @@ export default function CourseNotes() {
     return (
       <section className="kd-stage kd-page">
         <EmptyState
-          icon="📘"
+          icon="book"
           title={myCourses?.length ? 'No notes for your classes yet' : 'Enroll in a class to see its notes'}
           action={<Link to="/dashboard/my-courses" className="kd-btn kd-btn-dark">Go to My courses</Link>}
         >

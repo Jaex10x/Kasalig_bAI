@@ -81,7 +81,11 @@ const NAV = {
 
 const ROLE_LABELS = { student: 'Student', teacher: 'Teacher', admin: 'Administrator' };
 
-/** The app frame for signed-in pages: a grouped sidebar (a drawer on phones) and the page. */
+/**
+ * The app frame for signed-in pages: the page, and a grouped sidebar that stays a slim strip of
+ * icons until the pointer rests on it (or keyboard focus enters it), then slides open over the
+ * page (Dashboard.css). On phones it is a drawer opened from the top bar.
+ */
 export default function DashboardLayout() {
   const { user, logout, isPreview } = useAuth();
   const navigate = useNavigate();
@@ -251,7 +255,7 @@ function Gate({ status, error, retry }) {
     return (
       <section className="kd-stage kd-page">
         <EmptyState
-          icon="📡"
+          icon="offline"
           title="Could not load your data"
           action={
             <button type="button" className="kd-btn kd-btn-dark" onClick={retry}>
@@ -266,7 +270,7 @@ function Gate({ status, error, retry }) {
   }
   return (
     <section className="kd-stage kd-page" aria-busy="true">
-      <EmptyState icon="⏳" title="Loading your data…" />
+      <EmptyState icon="loading" title="Loading your data…" />
     </section>
   );
 }

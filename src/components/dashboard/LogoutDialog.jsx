@@ -5,9 +5,9 @@ import './LogoutDialog.css';
 /* What the capybara says, depending on which button you're leaning towards. */
 const FACES = {
   idle: { mood: 'idle', message: 'Leaving already?' },
-  stay: { mood: 'happy', message: "Yay! Let's keep going." },
-  leave: { mood: 'sad', message: "Aww, I'll miss you…" },
-  bye: { mood: 'happy', message: 'See you soon! 👋' },
+  stay: { mood: 'happy', message: "Great, let's keep going." },
+  leave: { mood: 'sad', message: 'Your progress is saved.' },
+  bye: { mood: 'happy', message: 'See you soon.' },
 };
 
 const prefersReducedMotion = () =>

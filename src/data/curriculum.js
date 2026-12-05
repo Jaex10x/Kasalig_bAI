@@ -71,8 +71,10 @@ export const GAP_TYPES = {
   prerequisite: {
     label: 'Missing prerequisite',
     short: 'Prerequisite',
-    color: '#d4483a',
-    tint: '#fde9e6',
+    // Teal-blue, not red: red sat too close to "careless" orange for colour-blind readers
+    // (checked with the dataviz palette validator: ΔE 13.7 worst pair, all three types).
+    color: '#0f7f9e',
+    tint: '#e0f2f7',
     hint: 'An earlier skill this topic builds on needs work first.',
   },
 };

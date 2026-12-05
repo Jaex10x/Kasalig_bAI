@@ -2,8 +2,8 @@ import { useState } from 'react';
 import {
   AUTH_ENDPOINTS,
   EMAIL_PATTERN,
-  MIN_PASSWORD_LENGTH,
   STUDENT_ID_PATTERN,
+  passwordProblem,
   postJson,
 } from '../../services/authApi';
 import { AuthLayout, FormAlert, NavLink, PasswordField, TextField } from './AuthShared';
@@ -44,11 +44,8 @@ function validate(form) {
     errors.program = 'Please select your course.';
   }
 
-  if (!form.password) {
-    errors.password = 'Please create a password.';
-  } else if (form.password.length < MIN_PASSWORD_LENGTH) {
-    errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-  }
+  const passwordError = passwordProblem(form.password);
+  if (passwordError) errors.password = passwordError;
 
   return errors;
 }
@@ -67,7 +64,7 @@ function fieldHint(field, firstName) {
     case 'program':
       return 'Which course are you taking? Pick it from the list.';
     case 'password':
-      return `Make a password with at least ${MIN_PASSWORD_LENGTH} characters. I won't peek! 🙈`;
+      return "Make it strong: big and small letters plus a number. I won't look.";
     default:
       return '';
   }
@@ -78,8 +75,8 @@ function getCompanionState({ form, errors, focusedField, submitting, success, se
   const firstName = form.fullName.trim().split(/\s+/)[0];
 
   if (submitting) return { mood: 'thinking', message: 'Creating your account…' };
-  if (success) return { mood: 'happy', message: 'Yay! Your account is ready! 🎉' };
-  if (serverError) return { mood: 'sad', message: 'Oh no, something went wrong. Please try again.' };
+  if (success) return { mood: 'happy', message: 'Your account is ready.' };
+  if (serverError) return { mood: 'sad', message: 'Something went wrong. Please try again.' };
 
   // Eyes stay closed the whole time the password is being typed.
   if (focusedField === 'password') {
@@ -89,7 +86,7 @@ function getCompanionState({ form, errors, focusedField, submitting, success, se
     if (errors[focusedField]) return { mood: 'sad', message: errors[focusedField] };
     // The capybara cheers for whichever program was just picked.
     if (focusedField === 'program' && form.program) {
-      return { mood: 'happy', message: `${form.program}? Great choice! 🎓` };
+      return { mood: 'happy', message: `${form.program}. Great choice.` };
     }
     return { mood: 'idle', message: fieldHint(focusedField, firstName) };
   }
@@ -244,7 +241,8 @@ export default function Registration({ onSubmit, onNavigate, onRegistered }) {
         <PasswordField
           {...fieldProps('password')}
           autoComplete="new-password"
-          placeholder="At least 8 characters"
+          placeholder="Create a strong password"
+          showRules
         />
 
         <button type="submit" className="kb-auth-submit" disabled={submitting}>

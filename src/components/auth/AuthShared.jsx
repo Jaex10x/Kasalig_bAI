@@ -1,6 +1,7 @@
 // Shared UI building blocks for the account feature pages.
 import { useState } from 'react';
 import { LogoMark, Wordmark } from '../brand/Brand';
+import { PASSWORD_RULES } from '../../services/authApi';
 import './AuthForm.css';
 
 const EyeIcon = ({ open }) => (
@@ -158,9 +159,34 @@ export function SelectField({ id, label, error, options, placeholder = 'Select�
   );
 }
 
-/** Password field with a show/hide toggle. */
-export function PasswordField({ id, label = 'Password', error, disabled, ...inputProps }) {
+/**
+ * Live checklist of the new-password rules, ticked off as the user types.
+ * id: used so the password input can point at it with aria-describedby.
+ */
+export function PasswordRules({ id, password }) {
+  return (
+    <ul id={id} className="kb-auth-rules" aria-label="Password requirements">
+      {PASSWORD_RULES.map((rule) => {
+        const met = rule.test(password);
+        return (
+          <li key={rule.id} className={met ? 'is-met' : undefined}>
+            <span className="kb-auth-rule-mark" aria-hidden="true">{met ? '✓' : '•'}</span>
+            {rule.label}
+            <span className="kb-sr-only">{met ? ' (done)' : ' (still needed)'}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Password field with a show/hide toggle.
+ * showRules: list the new-password rules under the field (use on sign-up, not login).
+ */
+export function PasswordField({ id, label = 'Password', error, disabled, showRules = false, ...inputProps }) {
   const [visible, setVisible] = useState(false);
+  const describedBy = [error && `${id}-error`, showRules && `${id}-rules`].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className="kb-auth-field">
@@ -171,7 +197,7 @@ export function PasswordField({ id, label = 'Password', error, disabled, ...inpu
           type={visible ? 'text' : 'password'}
           disabled={disabled}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={describedBy}
           className={`kb-auth-input${error ? ' has-error' : ''}`}
           {...inputProps}
         />
@@ -186,6 +212,7 @@ export function PasswordField({ id, label = 'Password', error, disabled, ...inpu
           <EyeIcon open={visible} />
         </button>
       </div>
+      {showRules && <PasswordRules id={`${id}-rules`} password={inputProps.value ?? ''} />}
       <FieldError id={id} message={error} />
     </div>
   );

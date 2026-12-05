@@ -29,7 +29,7 @@ export default function QuizPicker() {
       {all.length === 0 && (
         <article className="kd-card">
           <EmptyState
-            icon="📝"
+            icon="quiz"
             title={myCourses.length ? 'No quizzes in your classes yet' : 'Enroll in your classes first'}
             action={!myCourses.length && <Link to="/dashboard/my-courses" className="kd-btn kd-btn-dark">Find my classes</Link>}
           >

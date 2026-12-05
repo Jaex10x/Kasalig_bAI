@@ -101,7 +101,7 @@ export default function StudentReport() {
     if (rosterLoading) {
       return (
         <section className="kd-stage kd-page" aria-busy="true">
-          <EmptyState icon="⏳" title="Loading student…" />
+          <EmptyState icon="loading" title="Loading student…" />
         </section>
       );
     }

@@ -26,7 +26,7 @@ export default function QuizBuilder() {
       <SectionTabs tabs={TEACHER_TABS.assessments} label="Assessments" />
 
       {sorted.length === 0 ? (
-        <EmptyState icon="📝" title="No quizzes yet" action={<Link to="/dashboard/quizzes/new" className="kd-btn kd-btn-dark">Create your first quiz</Link>}>
+        <EmptyState icon="quiz" title="No quizzes yet" action={<Link to="/dashboard/quizzes/new" className="kd-btn kd-btn-dark">Create your first quiz</Link>}>
           Build one from scratch, or let the generator draft questions for a topic and review them.
         </EmptyState>
       ) : (

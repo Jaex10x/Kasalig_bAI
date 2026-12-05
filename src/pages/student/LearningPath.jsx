@@ -8,7 +8,7 @@ import { CHECK_PASS, CHECK_SIZE, MASTERY, PRACTICE_GOAL, gapSummary, gapTypeForS
 import { courseTopicGroups } from '../../lib/courseScope';
 import { formatDate, useStudentProgress } from '../../hooks/dashboardHooks';
 import { EmptyState, GapTypeChip, LangToggle, SeverityChip } from '../../components/dashboard/DashWidgets';
-import { CheckIcon } from '../../components/dashboard/DashIcons';
+import { BookIcon, CheckIcon, FlagIcon, LockIcon, PencilIcon, SearchIcon } from '../../components/dashboard/DashIcons';
 import useOpenResource, { isUploaded, resourceMeta } from '../../hooks/useOpenResource';
 
 /* ---------------------------------------------------------------------------
@@ -25,11 +25,11 @@ import useOpenResource, { isUploaded, resourceMeta } from '../../hooks/useOpenRe
 
 const STAGE_PILL = { done: 'Done', current: 'Next step', waiting: 'Up next' };
 
-function Stage({ step, emoji, title, state, reached, doneLabel = STAGE_PILL.done, status, children }) {
+function Stage({ step, icon: Icon, title, state, reached, doneLabel = STAGE_PILL.done, status, children }) {
   return (
     <li className={`kd-flow-stage is-${state} ${reached ? 'is-reached' : ''}`}>
       <span className="kd-flow-badge" aria-hidden="true">
-        {emoji}
+        <Icon size={24} />
         {state === 'done' && (
           <span className="kd-flow-check">
             <CheckIcon size={12} />
@@ -152,7 +152,7 @@ function PathwayCard({ item, lang, student, attempt }) {
       </header>
 
       <ol className="kd-flow" aria-label={`Learning path for ${topic.name}`}>
-        <Stage step={1} emoji="🎯" title="Gaps" state={stateOf('gaps')} doneLabel="Found">
+        <Stage step={1} icon={SearchIcon} title="Gaps" state={stateOf('gaps')} doneLabel="Found">
           <GapStatement topic={topic} attempt={attempt} pct={item.pct} insight={insight} />
           <p className="kd-flow-status">
             {waitingOn.length ? (
@@ -176,7 +176,7 @@ function PathwayCard({ item, lang, student, attempt }) {
 
         <Stage
           step={2}
-          emoji="📘"
+          icon={BookIcon}
           title="Guide & Notes"
           state={stateOf('guide')}
           reached={done.gaps}
@@ -256,11 +256,11 @@ function PathwayCard({ item, lang, student, attempt }) {
           )}
         </Stage>
 
-        <Stage step={3} emoji="🏁" title="Final Practice" state={stateOf('final')} reached={done.gaps && done.guide}>
+        <Stage step={3} icon={FlagIcon} title="Final Practice" state={stateOf('final')} reached={done.gaps && done.guide}>
           <div className="kd-flow-split">
             <div className={`kd-flow-part ${practice.done ? 'is-done' : ''}`}>
               <p className="kd-flow-part-title">
-                ✏️ Practice
+                <PencilIcon size={15} /> Practice
                 {practice.done && <CheckIcon size={13} />}
               </p>
               <p className="kd-flow-status">
@@ -276,7 +276,9 @@ function PathwayCard({ item, lang, student, attempt }) {
               </Link>
             </div>
             <div className="kd-flow-part">
-              <p className="kd-flow-part-title">✅ Mastery check</p>
+              <p className="kd-flow-part-title">
+                <LockIcon size={15} /> Mastery check
+              </p>
               <p className="kd-flow-status">
                 {checkStep.locked
                   ? waitingOn.length
@@ -356,7 +358,9 @@ function CourseRoadmap({ course, topics, status }) {
           );
         })}
         <li className={`kd-road-stop is-finish ${mastered === topics.length ? 'is-done' : ''}`}>
-          <span className="kd-road-num" aria-hidden="true">🏁</span>
+          <span className="kd-road-num" aria-hidden="true">
+            <FlagIcon size={15} />
+          </span>
           <div className="kd-road-text">
             <p className="kd-road-name">Finish</p>
             <small>
@@ -399,14 +403,14 @@ export default function LearningPath() {
 
       {!tested ? (
         <EmptyState
-          icon="📝"
+          icon="quiz"
           title="Find your gaps with a quiz"
           action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take a diagnostic</Link>}
         >
           One quiz shows which topics need work. Each gap then gets its own path here: guide and notes, then final practice.
         </EmptyState>
       ) : path.length === 0 ? (
-        <EmptyState icon="🎉" title="Every gap is closed" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take another quiz</Link>}>
+        <EmptyState icon="done" title="Every gap is closed" action={<Link to="/dashboard/quiz" className="kd-btn kd-btn-dark">Take another quiz</Link>}>
           Take another quiz to check new topics; any new gaps will show up here.
         </EmptyState>
       ) : (

@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import useAuth from '../../context/useAuth';
 import { adminApi } from '../../services/adminApi';
-import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH } from '../../services/authApi';
+import { EMAIL_PATTERN, PASSWORD_HINT, generatePassword, passwordProblem } from '../../services/authApi';
 import { Avatar, EmptyState } from '../../components/dashboard/DashWidgets';
 import { PencilIcon, PlusIcon, TrashIcon } from '../../components/dashboard/DashIcons';
 
 const EMPTY = { id: null, fullName: '', email: '', password: '' };
-
-/** A random starting password without look-alike characters (no 0/O, 1/l/I). */
-function generatePassword(length = 12) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  const bytes = new Uint32Array(length);
-  window.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
-}
 
 /**
  * Admin: teacher accounts. Teachers cannot sign themselves up; the admin creates each account
@@ -72,8 +64,9 @@ export default function ManageTeachers() {
       next.email = 'Another teacher already uses this email.';
     }
     if (!editing && !form.password) next.password = 'Set a starting password, or press Generate.';
-    if (form.password && form.password.length < MIN_PASSWORD_LENGTH) {
-      next.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+    else if (form.password) {
+      const problem = passwordProblem(form.password);
+      if (problem) next.password = `${problem} Or press Generate.`;
     }
     return next;
   };
@@ -215,7 +208,7 @@ export default function ManageTeachers() {
                 type={showPassword ? 'text' : 'password'}
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                placeholder="Create a strong password"
                 autoComplete="new-password"
                 aria-invalid={Boolean(errors.password)}
               />
@@ -233,7 +226,9 @@ export default function ManageTeachers() {
                 Generate
               </button>
             </span>
-            {errors.password && <small className="kd-field-error">{errors.password}</small>}
+            {errors.password
+              ? <small className="kd-field-error">{errors.password}</small>
+              : <small className="kd-muted">{PASSWORD_HINT}</small>}
           </label>
           {serverError && (
             <p className="kd-field-wide kd-field-error" role="alert">
@@ -256,7 +251,7 @@ export default function ManageTeachers() {
       <article className="kd-card">
         {loadError ? (
           <EmptyState
-            icon="📡"
+            icon="offline"
             title="Could not load teachers"
             action={<button type="button" className="kd-btn kd-btn-dark" onClick={load}>Try again</button>}
           >
@@ -265,7 +260,7 @@ export default function ManageTeachers() {
         ) : teachers === null ? (
           <p className="kd-muted" aria-busy="true">Loading teachers…</p>
         ) : teachers.length === 0 ? (
-          <EmptyState icon="🧑‍🏫" title="No teachers yet">Create the first teacher account above.</EmptyState>
+          <EmptyState icon="users" title="No teachers yet">Create the first teacher account above.</EmptyState>
         ) : (
           <>
             <div className="kd-toolbar">

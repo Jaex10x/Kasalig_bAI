@@ -41,7 +41,7 @@ function ClassCard({ course, status, busy, onRequest, onLeave }) {
           <span className="kd-chip kd-chip-ok">Enrolled</span>
           {firstNoteOf(course) && (
             <Link to={`/dashboard/notes/${firstNoteOf(course)}`} className="kd-link-btn kd-small">
-              📘 Notes
+              Notes
             </Link>
           )}
           <button type="button" className="kd-link-btn kd-small" onClick={onLeave} disabled={busy}>
@@ -51,7 +51,7 @@ function ClassCard({ course, status, busy, onRequest, onLeave }) {
       )}
       {status === 'pending' && (
         <div className="kd-class-actions">
-          <span className="kd-chip kd-chip-wait">⏳ Waiting for approval</span>
+          <span className="kd-chip kd-chip-wait">Waiting for approval</span>
           <button type="button" className="kd-link-btn kd-small" onClick={onLeave} disabled={busy}>
             Cancel request
           </button>
@@ -160,7 +160,7 @@ export default function StudentCourses() {
       <section className="kd-stage kd-page">
         {head}
         <article className="kd-card">
-          <EmptyState icon="🔌" title="Enrollment needs the backend">
+          <EmptyState icon="offline" title="Enrollment needs the backend">
             Preview mode has no server to enroll you in classes. Log in with a real student account.
           </EmptyState>
         </article>
@@ -191,7 +191,7 @@ export default function StudentCourses() {
 
       {loadError ? (
         <article className="kd-card">
-          <EmptyState icon="📡" title="Could not load classes" action={<button type="button" className="kd-btn kd-btn-dark" onClick={retry}>Try again</button>}>
+          <EmptyState icon="offline" title="Could not load classes" action={<button type="button" className="kd-btn kd-btn-dark" onClick={retry}>Try again</button>}>
             {loadError}
           </EmptyState>
         </article>
